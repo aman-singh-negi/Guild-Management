@@ -19,8 +19,11 @@ export function parseNumericValue(value: unknown): number | null {
   if (value == null || value === "") return null;
   if (typeof value === "number") return Math.round(value);
 
-  const str = String(value).trim().toUpperCase().replace(/,/g, "");
+  let str = String(value).trim().toUpperCase().replace(/,/g, "");
   if (!str) return null;
+
+  // Handle formats like "52M", "1.2 B", "500k"
+  str = str.replace(/\s+/g, "");
 
   const match = str.match(/^([\d.]+)\s*([KMBT])?$/);
   if (!match) {
@@ -64,13 +67,50 @@ export function getCellString(value: unknown): string {
 export interface SheetData {
   headers: string[];
   rows: unknown[][];
+  headerRowIndex: number;
+}
+
+const HEADER_HINTS = [
+  "name",
+  "player",
+  "member",
+  "lord",
+  "might",
+  "power",
+  "kill",
+  "hunt",
+  "points",
+];
+
+function scoreHeaderRow(cells: unknown[]): number {
+  const text = cells.map((c) => normalizeHeader(getCellString(c))).join(" ");
+  return HEADER_HINTS.reduce(
+    (score, hint) => score + (text.includes(hint) ? 1 : 0),
+    0
+  );
+}
+
+function detectHeaderRow(raw: unknown[][]): number {
+  const limit = Math.min(raw.length, 15);
+  let bestRow = 0;
+  let bestScore = 0;
+
+  for (let i = 0; i < limit; i++) {
+    const score = scoreHeaderRow(raw[i] as unknown[]);
+    if (score > bestScore) {
+      bestScore = score;
+      bestRow = i;
+    }
+  }
+
+  return bestScore >= 2 ? bestRow : 0;
 }
 
 export function readExcelFile(buffer: ArrayBuffer): SheetData {
   const workbook = XLSX.read(buffer, { type: "array" });
   const sheetName = workbook.SheetNames[0];
   if (!sheetName) {
-    return { headers: [], rows: [] };
+    return { headers: [], rows: [], headerRowIndex: 0 };
   }
 
   const sheet = workbook.Sheets[sheetName];
@@ -80,23 +120,22 @@ export function readExcelFile(buffer: ArrayBuffer): SheetData {
   });
 
   if (raw.length === 0) {
-    return { headers: [], rows: [] };
+    return { headers: [], rows: [], headerRowIndex: 0 };
   }
 
-  const headerRow = raw[0] as unknown[];
+  const headerRowIndex = detectHeaderRow(raw);
+  const headerRow = raw[headerRowIndex] as unknown[];
   const headers = headerRow.map((h) => getCellString(h));
-  const rows = raw.slice(1).filter((row) => {
+
+  const rows = raw.slice(headerRowIndex + 1).filter((row) => {
     const arr = row as unknown[];
     return arr.some((cell) => getCellString(cell) !== "");
   });
 
-  return { headers, rows };
+  return { headers, rows, headerRowIndex };
 }
 
-export function getRowValue(
-  row: unknown[],
-  columnIndex: number
-): unknown {
+export function getRowValue(row: unknown[], columnIndex: number): unknown {
   if (columnIndex < 0) return "";
   return row[columnIndex] ?? "";
 }

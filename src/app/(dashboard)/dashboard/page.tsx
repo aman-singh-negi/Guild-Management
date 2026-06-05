@@ -8,6 +8,10 @@ import {
   Zap,
 } from "lucide-react";
 import { getActiveGuild, getUserGuilds } from "@/features/guilds/actions";
+import {
+  getDashboardStats,
+  formatNumber,
+} from "@/features/dashboard/actions";
 import { CreateGuildForm } from "@/features/guilds/components/create-guild-form";
 import { StatCard } from "@/components/layout/stat-card";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -36,14 +40,9 @@ export default async function DashboardPage() {
   }
 
   const activeGuild = await getActiveGuild();
+  const stats = await getDashboardStats(activeGuild!.id);
+
   const supabase = await createClient();
-
-  const { count: memberCount } = await supabase
-    .from("members")
-    .select("*", { count: "exact", head: true })
-    .eq("guild_id", activeGuild!.id)
-    .eq("active", true);
-
   const { data: recentUploads } = await supabase
     .from("uploads")
     .select("file_name, file_type, uploaded_at")
@@ -63,31 +62,51 @@ export default async function DashboardPage() {
             [{activeGuild?.tag}]
           </span>
           {activeGuild?.kingdom && ` · Kingdom ${activeGuild.kingdom}`}
+          {stats.latestWeek && (
+            <span className="text-xs"> · Week of {stats.latestWeek}</span>
+          )}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Members"
-          value={memberCount ?? 0}
+          value={stats.memberCount}
           icon={Users}
         />
         <StatCard
           title="Guild Might"
-          value="—"
-          subtitle="Upload weekly stats"
+          value={
+            stats.totalMight != null ? formatNumber(stats.totalMight) : "—"
+          }
+          subtitle={
+            stats.totalMight == null ? "Upload weekly stats" : undefined
+          }
           icon={Crown}
         />
         <StatCard
           title="Weekly Growth"
-          value="—"
-          subtitle="Upload weekly stats"
+          value={stats.weeklyGrowth ?? "—"}
+          subtitle={
+            !stats.weeklyGrowth ? "Upload 2+ weeks of stats" : undefined
+          }
+          trend={
+            stats.weeklyGrowth?.startsWith("+")
+              ? "up"
+              : stats.weeklyGrowth?.startsWith("-")
+                ? "down"
+                : "neutral"
+          }
           icon={TrendingUp}
         />
         <StatCard
           title="Weekly Hunts"
-          value="—"
-          subtitle="Upload hunt reports"
+          value={
+            stats.weeklyHunts != null ? formatNumber(stats.weeklyHunts) : "—"
+          }
+          subtitle={
+            stats.weeklyHunts == null ? "Upload hunt reports" : undefined
+          }
           icon={Target}
         />
       </div>
@@ -102,12 +121,30 @@ export default async function DashboardPage() {
             <CardDescription>This week&apos;s monster hunt leaders</CardDescription>
           </CardHeader>
           <CardContent>
-            <EmptyState
-              icon={Target}
-              title="No hunt data yet"
-              description="Upload a monster hunt report to see top hunters."
-              className="py-8"
-            />
+            {stats.topHunters.length > 0 ? (
+              <ul className="space-y-2">
+                {stats.topHunters.map((hunter, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-sm"
+                  >
+                    <span>
+                      {i + 1}. {hunter.name}
+                    </span>
+                    <span className="font-medium text-amber-400">
+                      {hunter.hunts} hunts
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Target}
+                title="No hunt data yet"
+                description="Upload a monster hunt report to see top hunters."
+                className="py-8"
+              />
+            )}
           </CardContent>
         </Card>
 

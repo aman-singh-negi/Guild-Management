@@ -8,9 +8,32 @@ import {
 } from "./utils";
 
 const REQUIRED_COLUMNS = [
-  { key: "playerName", label: "Player Name", aliases: ["player name", "name", "player", "member"] },
-  { key: "might", label: "Might", aliases: ["might", "total might"] },
-  { key: "kills", label: "Kills", aliases: ["kills", "total kills"] },
+  {
+    key: "playerName",
+    label: "Player Name",
+    aliases: [
+      "player name",
+      "name",
+      "player",
+      "member",
+      "lord",
+      "lord name",
+      "character",
+      "commander",
+      "igg name",
+      "user name",
+    ],
+  },
+  {
+    key: "might",
+    label: "Might",
+    aliases: ["might", "total might", "power", "total power", "lord might"],
+  },
+  {
+    key: "kills",
+    label: "Kills",
+    aliases: ["kills", "total kills", "kill", "kill count", "t4 kills"],
+  },
 ];
 
 const OPTIONAL_COLUMNS = [
@@ -39,7 +62,8 @@ export function parseWeeklyStats(sheet: SheetData): {
     return { rows: [], missingColumns };
   }
 
-  const rows: ParsedRow[] = sheet.rows.map((row, i) => {
+  const rows: ParsedRow[] = sheet.rows
+    .map((row, i) => {
     const arr = row as unknown[];
     const errors: string[] = [];
     const playerName = getCellString(getRowValue(arr, columnMap.playerName));
@@ -71,7 +95,8 @@ export function parseWeeklyStats(sheet: SheetData): {
       errors,
       warnings: [],
     };
-  });
+  })
+    .filter((row) => row.playerName.length > 0);
 
   return { rows, missingColumns };
 }

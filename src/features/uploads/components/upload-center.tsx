@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
   FileSpreadsheet,
+  Loader2,
   Upload,
   X,
 } from "lucide-react";
@@ -65,23 +67,78 @@ interface UploadCenterProps {
 }
 
 export function UploadCenter({ canUpload }: UploadCenterProps) {
+  const router = useRouter();
   const [uploadType, setUploadType] = useState<UploadType>("weekly_stats");
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [preview, setPreview] = useState<ParsePreview | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const handleFile = useCallback((f: File | null) => {
-    if (!f) return;
-    const ext = f.name.split(".").pop()?.toLowerCase();
-    if (ext !== "xlsx" && ext !== "xls") {
-      toast.error("Only .xlsx and .xls files are supported");
-      return;
+  const runPreview = useCallback(
+    (f: File, type: UploadType, week: string) => {
+      const formData = new FormData();
+      formData.set("uploadType", type);
+      formData.set("weekStart", week);
+      formData.set("file", f);
+
+      setStatus("Parsing Excel file…");
+
+      startTransition(async () => {
+        const result = await previewUpload(formData);
+        if (result.error) {
+          toast.error(result.error);
+          setStatus(null);
+          setPreview(null);
+          return;
+        }
+
+        const p = result.preview ?? null;
+        setPreview(p);
+
+        if (p?.globalErrors.length) {
+          toast.error(p.globalErrors[0]);
+          setStatus("Could not parse file — check column headers.");
+        } else if (p) {
+          setStatus(
+            `Found ${p.rows.length} rows · ${p.validCount} ready to import`
+          );
+          if (p.validCount === 0) {
+            toast.warning(
+              "No valid rows found. Check the preview for errors below."
+            );
+          } else {
+            toast.success(`Ready to import ${p.validCount} rows`);
+          }
+        }
+      });
+    },
+    []
+  );
+
+  const handleFile = useCallback(
+    (f: File | null) => {
+      if (!f) return;
+      const ext = f.name.split(".").pop()?.toLowerCase();
+      if (ext !== "xlsx" && ext !== "xls") {
+        toast.error("Only .xlsx and .xls files are supported");
+        return;
+      }
+      setFile(f);
+      setPreview(null);
+      runPreview(f, uploadType, weekStart);
+    },
+    [runPreview, uploadType, weekStart]
+  );
+
+  // Re-parse when type or week changes if file already selected
+  useEffect(() => {
+    if (file) {
+      runPreview(file, uploadType, weekStart);
     }
-    setFile(f);
-    setPreview(null);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadType, weekStart]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -93,38 +150,22 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
     [handleFile]
   );
 
-  const handlePreview = () => {
-    if (!file) {
+  const handleImport = () => {
+    if (!preview) {
       toast.error("Select a file first");
       return;
     }
-
-    const formData = new FormData();
-    formData.set("uploadType", uploadType);
-    formData.set("weekStart", weekStart);
-    formData.set("file", file);
-
-    startTransition(async () => {
-      const result = await previewUpload(formData);
-      if (result.error) {
-        toast.error(result.error);
-        return;
-      }
-      setPreview(result.preview ?? null);
-    });
-  };
-
-  const handleImport = () => {
-    if (!preview) return;
 
     const validRows = preview.rows.filter(
       (r) => r.errors.length === 0 && !r.isDuplicate
     );
 
     if (validRows.length === 0) {
-      toast.error("No valid rows to import");
+      toast.error("No valid rows to import — fix errors in the preview");
       return;
     }
+
+    setStatus("Importing data…");
 
     startTransition(async () => {
       const result = await importUpload({
@@ -139,19 +180,22 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
 
       if (result.error) {
         toast.error(result.error);
+        setStatus("Import failed");
         return;
       }
 
       toast.success(
         `Imported ${result.imported} records` +
           (result.membersCreated
-            ? `, created ${result.membersCreated} new members`
+            ? ` · ${result.membersCreated} new members created`
             : "") +
-          (result.skipped ? `, skipped ${result.skipped} duplicates` : "")
+          (result.skipped ? ` · ${result.skipped} skipped` : "")
       );
 
       setFile(null);
       setPreview(null);
+      setStatus(null);
+      router.refresh();
     });
   };
 
@@ -172,10 +216,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
           <Label>Report Type</Label>
           <Select
             value={uploadType}
-            onValueChange={(v) => {
-              setUploadType(v as UploadType);
-              setPreview(null);
-            }}
+            onValueChange={(v) => setUploadType(v as UploadType)}
           >
             <SelectTrigger>
               <SelectValue />
@@ -198,10 +239,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
             id="weekStart"
             type="date"
             value={weekStart}
-            onChange={(e) => {
-              setWeekStart(e.target.value);
-              setPreview(null);
-            }}
+            onChange={(e) => setWeekStart(e.target.value)}
           />
         </div>
       </div>
@@ -225,7 +263,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
           Drag & drop your Excel file here
         </p>
         <p className="mb-4 text-xs text-muted-foreground">
-          Supports .xlsx and .xls
+          File will be parsed automatically · supports .xlsx and .xls
         </p>
         <label className="cursor-pointer">
           <input
@@ -247,6 +285,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
               onClick={() => {
                 setFile(null);
                 setPreview(null);
+                setStatus(null);
               }}
               className="ml-2 text-muted-foreground hover:text-foreground"
             >
@@ -256,23 +295,33 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
         )}
       </div>
 
-      <div className="flex gap-3">
+      {status && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-200">
+          {isPending && <Loader2 className="size-4 animate-spin" />}
+          {status}
+        </div>
+      )}
+
+      {preview && preview.validCount > 0 && (
         <Button
-          onClick={handlePreview}
-          disabled={!file || isPending}
-          variant="outline"
-          className="gap-2"
+          onClick={handleImport}
+          disabled={isPending}
+          size="lg"
+          className="w-full gap-2"
         >
-          <Upload className="size-4" />
-          {isPending ? "Parsing..." : "Preview Import"}
+          {isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Importing…
+            </>
+          ) : (
+            <>
+              <Upload className="size-4" />
+              Import {preview.validCount} Rows to Guild
+            </>
+          )}
         </Button>
-        {preview && preview.validCount > 0 && (
-          <Button onClick={handleImport} disabled={isPending} className="gap-2">
-            <CheckCircle2 className="size-4" />
-            Confirm Import ({preview.validCount} rows)
-          </Button>
-        )}
-      </div>
+      )}
 
       {preview && (
         <Card className="border-amber-500/10">
@@ -290,6 +339,10 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
                   {preview.globalErrors.map((err, i) => (
                     <p key={i}>{err}</p>
                   ))}
+                  <p className="mt-2 text-xs">
+                    Expected columns for weekly stats: Player Name, Might,
+                    Kills
+                  </p>
                 </div>
               </div>
             )}
@@ -326,7 +379,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {preview.rows.map((row) => (
+                      {preview.rows.slice(0, 50).map((row) => (
                         <TableRow
                           key={row.rowNumber}
                           className={cn(
@@ -361,6 +414,11 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
                     </TableBody>
                   </Table>
                 </div>
+                {preview.rows.length > 50 && (
+                  <p className="text-xs text-muted-foreground">
+                    Showing first 50 of {preview.rows.length} rows
+                  </p>
+                )}
               </>
             )}
           </CardContent>

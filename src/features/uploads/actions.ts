@@ -173,19 +173,19 @@ export async function importUpload(
     const uniqueNewMembers = [...new Set(membersToCreate)];
 
     if (uniqueNewMembers.length > 0) {
-      const { data: created, error: createError } = await supabase
+      const newMemberRows = uniqueNewMembers.map((name) => ({
+        id: crypto.randomUUID(),
+        guild_id: guild.id,
+        player_name: name,
+      }));
+
+      const { error: createError } = await supabase
         .from("members")
-        .insert(
-          uniqueNewMembers.map((name) => ({
-            guild_id: guild.id,
-            player_name: name,
-          }))
-        )
-        .select("id, player_name");
+        .insert(newMemberRows);
 
       if (createError) return { error: createError.message };
 
-      for (const m of created ?? []) {
+      for (const m of newMemberRows) {
         memberMap.set(m.player_name.toLowerCase(), m.id);
       }
     }
