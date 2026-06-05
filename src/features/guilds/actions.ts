@@ -148,3 +148,60 @@ export async function createGuild(formData: FormData) {
 
   return { success: true, guildId: newGuildId };
 }
+
+export async function joinGuild(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Not authenticated" };
+
+  const tag = (formData.get("tag") as string)?.trim();
+  const inviteCode = (formData.get("invite_code") as string)?.trim();
+
+  if (!tag || !inviteCode) {
+    return { error: "Guild tag and invite code are required" };
+  }
+
+  const { data: guildId, error } = await supabase.rpc("join_guild_with_invite", {
+    p_tag: tag,
+    p_invite_code: inviteCode,
+  });
+
+  if (error) {
+    const message = error.message.includes("Invalid guild tag")
+      ? "Invalid guild tag or invite code. Ask your R5 for the correct details."
+      : error.message;
+    return { error: message };
+  }
+
+  if (guildId) {
+    await setActiveGuild(guildId);
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true, guildId };
+}
+
+export async function regenerateInviteCode() {
+  const guilds = await getUserGuilds();
+  const activeId = await getActiveGuildId();
+  const active = guilds.find((g) => g.id === activeId) ?? guilds[0];
+
+  if (!active) return { error: "No active guild" };
+  if (active.role !== "guild_leader") {
+    return { error: "Only guild leaders can regenerate invite codes" };
+  }
+
+  const supabase = await createClient();
+  const { data: code, error } = await supabase.rpc(
+    "regenerate_guild_invite_code",
+    { p_guild_id: active.id }
+  );
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/settings");
+  return { success: true, inviteCode: code as string };
+}

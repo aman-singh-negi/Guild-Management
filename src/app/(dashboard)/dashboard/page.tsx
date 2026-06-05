@@ -14,6 +14,7 @@ import {
 } from "@/features/dashboard/actions";
 import { getComplianceFailures } from "@/features/reports/actions";
 import { CreateGuildForm } from "@/features/guilds/components/create-guild-form";
+import { JoinGuildForm } from "@/features/guilds/components/join-guild-form";
 import { StatCard } from "@/components/layout/stat-card";
 import { EmptyState } from "@/components/layout/empty-state";
 import {
@@ -29,13 +30,44 @@ export const metadata: Metadata = {
   title: "Dashboard | Guild Commander",
 };
 
-export default async function DashboardPage() {
+interface DashboardPageProps {
+  searchParams: Promise<{ join?: string }>;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
+  const { join } = await searchParams;
   const guilds = await getUserGuilds();
+
+  if (join === "1") {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 py-12">
+        <div>
+          <h1 className="text-2xl font-bold">Join a Guild</h1>
+          <p className="text-muted-foreground">
+            Enter the tag and invite code from your R5 leader.
+          </p>
+        </div>
+        <JoinGuildForm />
+      </div>
+    );
+  }
 
   if (guilds.length === 0) {
     return (
-      <div className="mx-auto max-w-lg py-12">
-        <CreateGuildForm />
+      <div className="mx-auto max-w-4xl space-y-6 py-12">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">Get Started</h1>
+          <p className="mt-2 text-muted-foreground">
+            R5 leaders create a guild workspace. R4 officers join with an invite
+            code from their leader.
+          </p>
+        </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          <CreateGuildForm />
+          <JoinGuildForm />
+        </div>
       </div>
     );
   }

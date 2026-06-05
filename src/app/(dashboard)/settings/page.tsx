@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getActiveMembership } from "@/lib/permissions";
+import { getActiveGuild } from "@/features/guilds/actions";
 import { getGuildSettings } from "@/features/settings/actions";
+import { GuildInviteCard } from "@/features/settings/components/guild-invite-card";
 import { GuildSettingsForm } from "@/features/settings/components/guild-settings-form";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Settings } from "lucide-react";
@@ -10,9 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const [settings, membership] = await Promise.all([
+  const [settings, membership, activeGuild] = await Promise.all([
     getGuildSettings(),
     getActiveMembership(),
+    getActiveGuild(),
   ]);
 
   const canEdit = membership?.role === "guild_leader";
@@ -26,8 +29,15 @@ export default async function SettingsPage() {
         </p>
       </div>
 
-      {settings ? (
-        <GuildSettingsForm settings={settings} canEdit={canEdit} />
+      {settings && activeGuild ? (
+        <div className="space-y-6">
+          <GuildInviteCard
+            guildTag={activeGuild.tag}
+            inviteCode={settings.invite_code}
+            canManage={canEdit}
+          />
+          <GuildSettingsForm settings={settings} canEdit={canEdit} />
+        </div>
       ) : (
         <EmptyState
           icon={Settings}

@@ -39,7 +39,8 @@ export function CreateGuildForm() {
       <CardHeader>
         <CardTitle>Create Your Guild</CardTitle>
         <CardDescription>
-          Set up your first guild to start tracking members and performance.
+          R5 leaders: create your guild workspace, then share the invite code
+          from Settings with your R4 officers.
         </CardDescription>
       </CardHeader>
       <CardContent>

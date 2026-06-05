@@ -71,6 +71,14 @@ export function GuildSwitcher() {
             )}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => {
+            window.location.href = "/dashboard?join=1";
+          }}
+        >
+          Join another guild…
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
