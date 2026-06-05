@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Guild Commander
+
+Multi-guild Lords Mobile management and analytics platform.
+
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router), TypeScript, Tailwind CSS, shadcn/ui
+- **Backend:** Next.js Server Actions & Route Handlers
+- **Database:** Supabase PostgreSQL with Row Level Security
+- **Auth:** Supabase Auth
+- **State:** Zustand (guild switcher)
+- **Charts:** Recharts (Phase 4)
+- **Excel:** xlsx (Phase 2)
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone and install
+
+```bash
+cd guild-commander
+npm install
+```
+
+### 2. Set up Supabase
+
+1. Create a project at [supabase.com](https://supabase.com)
+2. Copy `.env.local.example` to `.env.local` and fill in your keys
+3. Run the migration in `supabase/migrations/001_initial_schema.sql` via the Supabase SQL Editor
+
+### 3. Configure Auth
+
+In Supabase Dashboard → Authentication → URL Configuration:
+
+- **Site URL:** `http://localhost:3000` (or your production URL)
+- **Redirect URLs:** `http://localhost:3000/auth/callback`
+
+### 4. Run locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Multi-Tenancy
 
-## Learn More
+Every guild is isolated via `guild_users` membership. All guild-owned tables include `guild_id` and enforce RLS policies so users can only access data for guilds they belong to.
 
-To learn more about Next.js, take a look at the following resources:
+### Roles
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Role | Permissions |
+|------|-------------|
+| Platform Admin | View all guilds, platform settings |
+| Guild Leader | Full guild management |
+| Officer | Upload reports, manage members, view analytics |
+| Member | View personal profile and stats |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Feature Structure
 
-## Deploy on Vercel
+```
+src/features/
+  auth/       — Login, register, password reset
+  guilds/     — Multi-guild switcher, guild creation
+  members/    — Phase 2
+  uploads/    — Phase 2
+  reports/    — Phase 3
+  analytics/  — Phase 4
+  settings/   — Phase 4+
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Development Phases
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] **Phase 1:** Auth, multi-guild architecture, database schema, RLS
+- [x] **Phase 2:** Members management, upload center, Excel parsing
+- [ ] **Phase 3:** Monster hunts, weekly stats, reports
+- [ ] **Phase 4:** Analytics dashboard, charts, compliance
+- [ ] **Phase 5:** Achievements, warnings, recruitment
+- [ ] **Phase 6:** Discord export, final polish
+
+## Deploy to Vercel
+
+1. Push to GitHub
+2. Import project in Vercel
+3. Add environment variables from `.env.local.example`
+4. Deploy
