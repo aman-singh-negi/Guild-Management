@@ -6,6 +6,7 @@ import {
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
 } from "./schemas";
 
 export type AuthActionState = {
@@ -30,6 +31,12 @@ export async function login(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
+    if (error.message.toLowerCase().includes("email not confirmed")) {
+      return { error: "Please confirm your email address before signing in." };
+    }
+    if (error.message.toLowerCase().includes("invalid login credentials")) {
+      return { error: "Incorrect email or password." };
+    }
     return { error: error.message };
   }
 
@@ -54,9 +61,15 @@ export async function register(
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/dashboard`,
+    },
   });
 
   if (error) {
+    if (error.message.toLowerCase().includes("already registered")) {
+      return { error: "An account with this email already exists. Try signing in." };
+    }
     return { error: error.message };
   }
 
@@ -81,7 +94,7 @@ export async function forgotPassword(
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
     {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/dashboard`,
+      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/reset-password?next=/dashboard`,
     }
   );
 
@@ -92,6 +105,31 @@ export async function forgotPassword(
   return {
     success: "Password reset link sent. Check your email.",
   };
+}
+
+export async function resetPassword(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  redirect("/dashboard");
 }
 
 export async function signOut() {

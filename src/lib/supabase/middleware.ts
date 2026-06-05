@@ -41,7 +41,9 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/forgot-password");
 
   const isPublicRoute =
-    isAuthRoute || request.nextUrl.pathname.startsWith("/auth/callback");
+    isAuthRoute ||
+    request.nextUrl.pathname.startsWith("/auth/callback") ||
+    request.nextUrl.pathname.startsWith("/auth/reset-password");
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
