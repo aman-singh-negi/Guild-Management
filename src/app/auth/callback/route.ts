@@ -1,21 +1,70 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSupabaseEnv } from "@/lib/env";
+import { getSiteUrl } from "@/lib/site-url";
 import { syncDiscordProfile } from "@/features/auth/discord-profile";
 
-export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+export async function GET(request: NextRequest) {
+  const env = getSupabaseEnv();
+  const siteUrl = getSiteUrl(request);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const errorParam = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
 
-  if (code) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-
-    if (!error && data.user) {
-      await syncDiscordProfile(supabase, data.user);
-      return NextResponse.redirect(`${origin}${next}`);
-    }
+  let next = searchParams.get("next") ?? "/dashboard";
+  if (!next.startsWith("/")) {
+    next = "/dashboard";
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  if (errorParam) {
+    console.error("OAuth error:", errorParam, errorDescription);
+    return NextResponse.redirect(
+      `${siteUrl}/login?error=auth_callback_failed`
+    );
+  }
+
+  if (!code || !env) {
+    return NextResponse.redirect(
+      `${siteUrl}/login?error=auth_callback_failed`
+    );
+  }
+
+  // Cookies MUST be set on the redirect response (Route Handler pattern)
+  let response = NextResponse.redirect(`${siteUrl}${next}`);
+
+  const supabase = createServerClient(env.url, env.key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value)
+        );
+        response = NextResponse.redirect(`${siteUrl}${next}`);
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options)
+        );
+      },
+    },
+  });
+
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+  if (error || !data.user) {
+    console.error("exchangeCodeForSession failed:", error?.message);
+    return NextResponse.redirect(
+      `${siteUrl}/login?error=auth_callback_failed`
+    );
+  }
+
+  try {
+    await syncDiscordProfile(supabase, data.user);
+  } catch (profileError) {
+    // Don't block login if profile sync fails (e.g. migration not run yet)
+    console.error("Discord profile sync failed:", profileError);
+  }
+
+  return response;
 }

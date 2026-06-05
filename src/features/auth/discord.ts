@@ -1,10 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-
-function getSiteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-}
+import { getAuthCallbackUrl } from "@/lib/site-url";
 
 export async function signInWithDiscord(): Promise<{ error?: string }> {
   const supabase = createClient();
@@ -12,7 +9,7 @@ export async function signInWithDiscord(): Promise<{ error?: string }> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "discord",
     options: {
-      redirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`,
+      redirectTo: getAuthCallbackUrl(undefined, "/dashboard"),
       scopes: "identify email",
     },
   });

@@ -6,7 +6,22 @@ export const metadata: Metadata = {
   title: "Sign In | Guild Commander",
 };
 
-export default function LoginPage() {
+const ERROR_MESSAGES: Record<string, string> = {
+  auth_callback_failed:
+    "Discord sign-in failed. Check Supabase redirect URLs and try again.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const params = await searchParams;
+  const authError = params.error
+    ? (ERROR_MESSAGES[params.error] ??
+      "Sign-in failed. Please try again.")
+    : null;
+
   return (
     <div className="space-y-6 text-center">
       <div>
@@ -20,6 +35,12 @@ export default function LoginPage() {
           Sign in with the Discord account linked to your guild leadership role.
         </p>
       </div>
+
+      {authError && (
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {authError}
+        </p>
+      )}
 
       <SetupBanner />
 

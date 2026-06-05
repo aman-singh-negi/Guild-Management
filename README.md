@@ -34,8 +34,11 @@ npm install
 1. Supabase → **Authentication → Providers → Discord** → Enable
 2. Add Discord Client ID and Secret from the [Discord Developer Portal](https://discord.com/developers/applications)
 3. Supabase → **Authentication → URL Configuration**:
-   - **Site URL:** `http://localhost:3000` (or your production URL)
-   - **Redirect URLs:** `http://localhost:3000/auth/callback`
+   - **Site URL:** `https://lords-mobile-guild-manager.vercel.app`
+   - **Redirect URLs:**
+     - `https://lords-mobile-guild-manager.vercel.app/auth/callback`
+     - `http://localhost:3000/auth/callback`
+4. Vercel → **Environment Variables** → set `NEXT_PUBLIC_SITE_URL` to `https://lords-mobile-guild-manager.vercel.app`
 
 ### 4. Run locally
 

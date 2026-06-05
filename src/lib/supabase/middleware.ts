@@ -58,7 +58,12 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (!user && isProtectedPath(pathname) && !isPublicPath(pathname)) {
+  // Always allow OAuth callback through — session is created in the route handler
+  if (isPublicPath(pathname)) {
+    return supabaseResponse;
+  }
+
+  if (!user && isProtectedPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
