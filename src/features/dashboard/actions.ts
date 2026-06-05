@@ -1,15 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { memberPlayerName } from "@/lib/analytics/members";
 import { formatNumber, formatGrowth } from "@/lib/format";
-
-function memberPlayerName(
-  members: { player_name: string } | { player_name: string }[] | null
-): string {
-  if (!members) return "Unknown";
-  if (Array.isArray(members)) return members[0]?.player_name ?? "Unknown";
-  return members.player_name;
-}
 
 export interface DashboardStats {
   memberCount: number;

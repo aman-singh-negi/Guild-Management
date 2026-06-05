@@ -12,6 +12,7 @@ import {
   getDashboardStats,
   formatNumber,
 } from "@/features/dashboard/actions";
+import { getComplianceFailures } from "@/features/reports/actions";
 import { CreateGuildForm } from "@/features/guilds/components/create-guild-form";
 import { StatCard } from "@/components/layout/stat-card";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -41,6 +42,9 @@ export default async function DashboardPage() {
 
   const activeGuild = await getActiveGuild();
   const stats = await getDashboardStats(activeGuild!.id);
+  const complianceFailures = stats.latestWeek
+    ? await getComplianceFailures(stats.latestWeek)
+    : [];
 
   const supabase = await createClient();
   const { data: recentUploads } = await supabase
@@ -157,12 +161,28 @@ export default async function DashboardPage() {
             <CardDescription>Compliance monitoring</CardDescription>
           </CardHeader>
           <CardContent>
-            <EmptyState
-              icon={Users}
-              title="All clear"
-              description="Configure requirements in Settings, then upload reports to track compliance."
-              className="py-8"
-            />
+            {complianceFailures.length > 0 ? (
+              <ul className="space-y-2">
+                {complianceFailures.map((f) => (
+                  <li
+                    key={f.playerName}
+                    className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm"
+                  >
+                    <span>{f.playerName}</span>
+                    <span className="text-muted-foreground">
+                      {f.huntCount}/{f.required} hunts
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="All clear"
+                description="Configure hunt requirements in Settings, then upload hunt reports to track compliance."
+                className="py-8"
+              />
+            )}
           </CardContent>
         </Card>
       </div>

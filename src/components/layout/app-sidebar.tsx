@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   Settings,
   Shield,
+  Target,
+  TrendingUp,
   Upload,
   Users,
 } from "lucide-react";
@@ -17,6 +19,8 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/members", label: "Members", icon: Users },
   { href: "/uploads", label: "Upload Center", icon: Upload },
+  { href: "/weekly-stats", label: "Weekly Stats", icon: TrendingUp },
+  { href: "/monster-hunts", label: "Monster Hunts", icon: Target },
   { href: "/reports", label: "Reports", icon: FileText },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },

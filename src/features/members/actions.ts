@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { requireOfficerOrLeader } from "@/lib/permissions";
 import { memberSchema, warningSchema } from "./schemas";
-import type { Member, WeeklyStat, Warning } from "@/types/database";
+import type { Member, MonsterHunt, WeeklyStat, Warning } from "@/types/database";
 
 export interface MemberWithStats extends Member {
   current_might: number | null;
@@ -57,6 +57,7 @@ export async function getMemberById(
 ): Promise<{
   member: Member;
   stats: WeeklyStat[];
+  hunts: MonsterHunt[];
   warnings: Warning[];
 } | null> {
   const guild = await getActiveGuild();
@@ -80,16 +81,25 @@ export async function getMemberById(
     .eq("guild_id", guild.id)
     .order("week_start", { ascending: false });
 
-  const { data: warnings } = await supabase
-    .from("warnings")
-    .select("*")
-    .eq("member_id", memberId)
-    .eq("guild_id", guild.id)
-    .order("issued_at", { ascending: false });
+  const [{ data: hunts }, { data: warnings }] = await Promise.all([
+    supabase
+      .from("monster_hunts")
+      .select("*")
+      .eq("member_id", memberId)
+      .eq("guild_id", guild.id)
+      .order("week_start", { ascending: false }),
+    supabase
+      .from("warnings")
+      .select("*")
+      .eq("member_id", memberId)
+      .eq("guild_id", guild.id)
+      .order("issued_at", { ascending: false }),
+  ]);
 
   return {
     member,
     stats: stats ?? [],
+    hunts: hunts ?? [],
     warnings: warnings ?? [],
   };
 }

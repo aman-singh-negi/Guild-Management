@@ -1,12 +1,40 @@
 import type { Metadata } from "next";
-import { FileText } from "lucide-react";
-import { EmptyState } from "@/components/layout/empty-state";
+import {
+  getAvailableMonths,
+  getAvailableWeeks,
+  getDiscordExport,
+  getMonthlyReport,
+  getWeeklyReport,
+} from "@/features/reports/actions";
+import { ReportsView } from "@/features/reports/components/reports-view";
 
 export const metadata: Metadata = {
   title: "Reports | Guild Commander",
 };
 
-export default function ReportsPage() {
+interface ReportsPageProps {
+  searchParams: Promise<{ week?: string; month?: string }>;
+}
+
+export default async function ReportsPage({
+  searchParams,
+}: ReportsPageProps) {
+  const { week: weekParam, month: monthParam } = await searchParams;
+
+  const [weeks, months] = await Promise.all([
+    getAvailableWeeks("all"),
+    getAvailableMonths(),
+  ]);
+
+  const selectedWeek = weekParam ?? weeks[0] ?? "";
+  const selectedMonth = monthParam ?? months[0] ?? "";
+
+  const [weeklyReport, monthlyReport, discordExport] = await Promise.all([
+    selectedWeek ? getWeeklyReport(selectedWeek) : null,
+    selectedMonth ? getMonthlyReport(selectedMonth) : null,
+    selectedWeek ? getDiscordExport(selectedWeek) : null,
+  ]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -15,10 +43,14 @@ export default function ReportsPage() {
           Generate weekly, monthly, and Discord-ready guild reports.
         </p>
       </div>
-      <EmptyState
-        icon={FileText}
-        title="Reports coming in Phase 3"
-        description="Automated report generation will be available after upload and analytics are built."
+      <ReportsView
+        weeks={weeks}
+        months={months}
+        initialWeek={selectedWeek}
+        initialMonth={selectedMonth}
+        weeklyReport={weeklyReport}
+        monthlyReport={monthlyReport}
+        discordExport={discordExport}
       />
     </div>
   );

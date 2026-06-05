@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Crown, Swords, TrendingUp } from "lucide-react";
+import { ArrowLeft, Crown, Swords, Target, TrendingUp } from "lucide-react";
 import { getMemberById } from "@/features/members/actions";
 import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +38,7 @@ export default async function MemberProfilePage({
 
   if (!data) notFound();
 
-  const { member, stats, warnings } = data;
+  const { member, stats, hunts, warnings } = data;
   const latest = stats[0];
 
   return (
@@ -132,6 +132,37 @@ export default async function MemberProfilePage({
                 icon={TrendingUp}
                 title="No stats yet"
                 description="Upload weekly stats to see growth history."
+                className="py-8"
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-amber-500/10 bg-card/60">
+          <CardHeader>
+            <CardTitle className="text-base">Hunt History</CardTitle>
+            <CardDescription>Weekly monster hunt counts</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {hunts.length > 0 ? (
+              <div className="space-y-2">
+                {hunts.slice(0, 8).map((hunt) => (
+                  <div
+                    key={hunt.id}
+                    className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-sm"
+                  >
+                    <span className="text-muted-foreground">
+                      {hunt.week_start}
+                    </span>
+                    <span>{hunt.hunt_count} hunts</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Target}
+                title="No hunt data"
+                description="Upload monster hunt reports to see history."
                 className="py-8"
               />
             )}
