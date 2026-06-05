@@ -74,8 +74,8 @@ export function GuildInviteCard({
       <CardHeader>
         <CardTitle className="text-base">Officer Access</CardTitle>
         <CardDescription>
-          Share this with R4 officers so they can join and view guild data,
-          upload reports, and manage members.
+          Fallback if Discord verification is disabled. When verification is on,
+          R4/R5 officers get access automatically on login.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

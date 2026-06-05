@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/env";
 import { getSiteUrl } from "@/lib/site-url";
-import { syncDiscordProfile } from "@/features/auth/discord-profile";
+import { syncDiscordGuildAccess } from "@/features/auth/discord-guild-sync";
+import {
+  extractDiscordProfile,
+  syncDiscordProfile,
+} from "@/features/auth/discord-profile";
 
 export async function GET(request: NextRequest) {
   const env = getSupabaseEnv();
@@ -62,8 +66,21 @@ export async function GET(request: NextRequest) {
   try {
     await syncDiscordProfile(supabase, data.user);
   } catch (profileError) {
-    // Don't block login if profile sync fails (e.g. migration not run yet)
     console.error("Discord profile sync failed:", profileError);
+  }
+
+  try {
+    const profile = extractDiscordProfile(data.user);
+    const syncResult = await syncDiscordGuildAccess(supabase, profile.id);
+    if (syncResult.error) {
+      console.warn("Discord guild access sync:", syncResult.error);
+    } else if (syncResult.granted.length > 0) {
+      console.info(
+        `Discord sync granted access to ${syncResult.granted.length} guild(s)`
+      );
+    }
+  } catch (syncError) {
+    console.error("Discord guild access sync failed:", syncError);
   }
 
   return response;

@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import { getActiveMembership } from "@/lib/permissions";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { getGuildSettings } from "@/features/settings/actions";
+import { DiscordVerificationForm } from "@/features/settings/components/discord-verification-form";
 import { GuildInviteCard } from "@/features/settings/components/guild-invite-card";
 import { GuildSettingsForm } from "@/features/settings/components/guild-settings-form";
+import { getDiscordBotInviteUrl } from "@/lib/discord/api";
+import {
+  getDiscordClientId,
+  isDiscordVerificationConfigured,
+} from "@/lib/env";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Settings } from "lucide-react";
 
@@ -19,6 +25,9 @@ export default async function SettingsPage() {
   ]);
 
   const canEdit = membership?.role === "guild_leader";
+  const botConfigured = isDiscordVerificationConfigured();
+  const clientId = getDiscordClientId();
+  const botInviteUrl = clientId ? getDiscordBotInviteUrl(clientId) : null;
 
   return (
     <div className="space-y-6">
@@ -31,6 +40,12 @@ export default async function SettingsPage() {
 
       {settings && activeGuild ? (
         <div className="space-y-6">
+          <DiscordVerificationForm
+            settings={settings}
+            canEdit={canEdit}
+            botConfigured={botConfigured}
+            botInviteUrl={botInviteUrl}
+          />
           <GuildInviteCard
             guildTag={activeGuild.tag}
             inviteCode={settings.invite_code}
