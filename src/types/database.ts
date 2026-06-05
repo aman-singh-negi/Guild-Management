@@ -45,6 +45,8 @@ export interface GuildSettings {
   discord_officer_role_id: string | null;
   discord_leader_role_id: string | null;
   discord_verification_enabled: boolean;
+  discord_report_channel_id: string | null;
+  discord_auto_post_reports: boolean;
   invite_code: string;
   created_at: string;
 }

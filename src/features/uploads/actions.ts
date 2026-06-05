@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { requireOfficerOrLeader } from "@/lib/permissions";
+import { postDiscordUploadReport } from "@/features/discord/report-posting";
 import { parseExcelBuffer } from "./parsers";
 import type { ImportPayload, ImportResult, ParsePreview, UploadType } from "./types";
 
@@ -237,12 +238,35 @@ export async function importUpload(
     revalidatePath("/dashboard");
     revalidatePath("/uploads");
     revalidatePath("/members");
+    revalidatePath("/weekly-stats");
+    revalidatePath("/monster-hunts");
+    revalidatePath("/reports");
+
+    let discordPosted = false;
+    let discordError: string | undefined;
+
+    if (uploadType === "weekly_stats" || uploadType === "monster_hunts") {
+      const discordResult = await postDiscordUploadReport(
+        guild.id,
+        guild.name,
+        guild.tag,
+        uploadType,
+        weekStart
+      );
+      discordPosted = discordResult.posted;
+      if (discordResult.error && !discordResult.skipped) {
+        discordError = discordResult.error;
+        console.error("Discord report post failed:", discordResult.error);
+      }
+    }
 
     return {
       success: true,
       imported: validRows.length,
       membersCreated: uniqueNewMembers.length,
       skipped: rows.length - validRows.length,
+      discordPosted,
+      discordError,
     };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Import failed" };

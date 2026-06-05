@@ -184,13 +184,20 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
         return;
       }
 
-      toast.success(
+      let message =
         `Imported ${result.imported} records` +
-          (result.membersCreated
-            ? ` · ${result.membersCreated} new members created`
-            : "") +
-          (result.skipped ? ` · ${result.skipped} skipped` : "")
-      );
+        (result.membersCreated
+          ? ` · ${result.membersCreated} new members created`
+          : "") +
+        (result.skipped ? ` · ${result.skipped} skipped` : "");
+
+      if (result.discordPosted) {
+        message += " · Posted to Discord";
+      } else if (result.discordError) {
+        toast.warning(`Import saved, but Discord post failed: ${result.discordError}`);
+      }
+
+      toast.success(message);
 
       setFile(null);
       setPreview(null);

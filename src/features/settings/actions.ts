@@ -31,7 +31,9 @@ const discordSettingsSchema = z.object({
   discord_guild_id: snowflakeSchema,
   discord_officer_role_id: snowflakeSchema,
   discord_leader_role_id: snowflakeSchema,
+  discord_report_channel_id: snowflakeSchema,
   discord_verification_enabled: z.boolean(),
+  discord_auto_post_reports: z.boolean(),
 });
 
 export async function getGuildSettings(): Promise<GuildSettings | null> {
@@ -105,8 +107,12 @@ export async function updateDiscordVerificationSettings(formData: FormData) {
         (formData.get("discord_officer_role_id") as string) || "",
       discord_leader_role_id:
         (formData.get("discord_leader_role_id") as string) || "",
+      discord_report_channel_id:
+        (formData.get("discord_report_channel_id") as string) || "",
       discord_verification_enabled:
         formData.get("discord_verification_enabled") === "on",
+      discord_auto_post_reports:
+        formData.get("discord_auto_post_reports") === "on",
     });
 
     if (!parsed.success) {
@@ -117,7 +123,9 @@ export async function updateDiscordVerificationSettings(formData: FormData) {
       discord_guild_id,
       discord_officer_role_id,
       discord_leader_role_id,
+      discord_report_channel_id,
       discord_verification_enabled,
+      discord_auto_post_reports,
     } = parsed.data;
 
     if (
@@ -145,7 +153,9 @@ export async function updateDiscordVerificationSettings(formData: FormData) {
         discord_guild_id: discord_guild_id || null,
         discord_officer_role_id: discord_officer_role_id || null,
         discord_leader_role_id: discord_leader_role_id || null,
+        discord_report_channel_id: discord_report_channel_id || null,
         discord_verification_enabled,
+        discord_auto_post_reports,
       })
       .eq("guild_id", membership.guild.id);
 
@@ -204,6 +214,33 @@ export async function syncMyDiscordAccess() {
   } catch (e) {
     return {
       error: e instanceof Error ? e.message : "Discord sync failed",
+    };
+  }
+}
+
+export async function testDiscordReportPost() {
+  try {
+    const membership = await getActiveMembership();
+    if (!membership) return { error: "No active guild" };
+    if (membership.role !== "guild_leader") {
+      return { error: "Only guild leaders can test Discord posting" };
+    }
+
+    const settings = await getGuildSettings();
+    if (!settings?.discord_report_channel_id) {
+      return { error: "Set a report channel ID first" };
+    }
+
+    const { postDiscordChannelMessage } = await import("@/lib/discord/api");
+    await postDiscordChannelMessage(
+      settings.discord_report_channel_id,
+      `✅ **Guild Commander** test message for [${membership.guild.tag}] — your report channel is configured correctly.`
+    );
+
+    return { success: true, message: "Test message posted to Discord" };
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "Failed to post test message",
     };
   }
 }

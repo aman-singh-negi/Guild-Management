@@ -1,10 +1,18 @@
 "use client";
 
 import { useTransition } from "react";
-import { ExternalLink, Loader2, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import {
+  ExternalLink,
+  Loader2,
+  MessageSquare,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   syncMyDiscordAccess,
+  testDiscordReportPost,
   testDiscordVerification,
   updateDiscordVerificationSettings,
 } from "@/features/settings/actions";
@@ -37,6 +45,7 @@ export function DiscordVerificationForm({
   const [isPending, startTransition] = useTransition();
   const [isSyncing, startSync] = useTransition();
   const [isTesting, startTest] = useTransition();
+  const [isPosting, startPost] = useTransition();
 
   const handleSubmit = (formData: FormData) => {
     startTransition(async () => {
@@ -59,6 +68,14 @@ export function DiscordVerificationForm({
       const result = await testDiscordVerification();
       if (result.error) toast.error(result.error);
       else toast.success(result.message ?? "Verification successful");
+    });
+  };
+
+  const handleTestPost = () => {
+    startPost(async () => {
+      const result = await testDiscordReportPost();
+      if (result.error) toast.error(result.error);
+      else toast.success(result.message ?? "Test message posted");
     });
   };
 
@@ -146,6 +163,22 @@ export function DiscordVerificationForm({
                   disabled={!canEdit || isPending}
                 />
               </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="discord_report_channel_id">
+                  Report Channel ID
+                </Label>
+                <Input
+                  id="discord_report_channel_id"
+                  name="discord_report_channel_id"
+                  placeholder="Channel where top-10 reports are posted"
+                  defaultValue={settings.discord_report_channel_id ?? ""}
+                  disabled={!canEdit || isPending}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Right-click your stats/hunts channel → Copy Channel ID. The bot
+                  must be able to send messages there.
+                </p>
+              </div>
             </div>
 
             <label className="flex items-center gap-2 text-sm">
@@ -157,6 +190,17 @@ export function DiscordVerificationForm({
                 className="size-4 rounded border-border"
               />
               Enable automatic Discord role verification on login
+            </label>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="discord_auto_post_reports"
+                defaultChecked={settings.discord_auto_post_reports}
+                disabled={!canEdit || isPending}
+                className="size-4 rounded border-border"
+              />
+              Auto-post top 10 leaderboards to Discord after stats/hunt uploads
             </label>
 
             {canEdit && (
@@ -187,20 +231,36 @@ export function DiscordVerificationForm({
               Sync My Access Now
             </Button>
             {canEdit && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleTest}
-                disabled={isTesting || !botConfigured}
-              >
-                {isTesting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ShieldCheck className="size-4" />
-                )}
-                Test My Roles
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleTest}
+                  disabled={isTesting || !botConfigured}
+                >
+                  {isTesting ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
+                  Test My Roles
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleTestPost}
+                  disabled={isPosting || !botConfigured}
+                >
+                  {isPosting ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <MessageSquare className="size-4" />
+                  )}
+                  Test Report Channel
+                </Button>
+              </>
             )}
           </div>
         </CardContent>

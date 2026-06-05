@@ -59,4 +59,6 @@ export interface ImportResult {
   imported?: number;
   membersCreated?: number;
   skipped?: number;
+  discordPosted?: boolean;
+  discordError?: string;
 }

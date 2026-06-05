@@ -32,11 +32,55 @@ export async function fetchDiscordGuildMember(
   return res.json() as Promise<DiscordGuildMember>;
 }
 
+/** View Channels (1024) + Send Messages (2048) */
+const BOT_PERMISSIONS = "3072";
+
 export function getDiscordBotInviteUrl(clientId: string): string {
   const params = new URLSearchParams({
     client_id: clientId,
-    permissions: "0",
+    permissions: BOT_PERMISSIONS,
     scope: "bot applications.commands",
   });
   return `https://discord.com/api/oauth2/authorize?${params.toString()}`;
+}
+
+export interface DiscordMessage {
+  id: string;
+}
+
+export async function postDiscordChannelMessage(
+  channelId: string,
+  content: string
+): Promise<DiscordMessage> {
+  const token = getDiscordBotToken();
+  if (!token) {
+    throw new Error("DISCORD_BOT_TOKEN is not configured");
+  }
+
+  if (content.length > 2000) {
+    throw new Error("Discord message exceeds 2000 character limit");
+  }
+
+  const res = await fetch(
+    `https://discord.com/api/v10/channels/${channelId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bot ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        content,
+        allowed_mentions: { parse: ["roles"] },
+      }),
+      cache: "no-store",
+    }
+  );
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Discord API ${res.status}: ${body}`);
+  }
+
+  return res.json() as Promise<DiscordMessage>;
 }
