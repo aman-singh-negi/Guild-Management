@@ -14,5 +14,9 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  const errorParam = searchParams.get("error_description")
+    ? "auth_error"
+    : "auth_callback_failed";
+
+  return NextResponse.redirect(`${origin}/login?error=${errorParam}`);
 }

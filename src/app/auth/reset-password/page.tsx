@@ -1,70 +1,23 @@
-import Link from "next/link";
-import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
-import { useAuth } from "@/hooks/useAuth";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Shield } from "lucide-react";
+import { ResetPasswordContent } from "@/features/auth/components/reset-password-content";
 
-function AuthResetPasswordInner() {
-  const { session, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Reset Password</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!session) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Reset Password</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">
-            <AlertCircle className="mt-0.5 size-4 text-amber-400" />
-            <div>
-              <p className="font-medium">This reset link is invalid or expired.</p>
-              <p className="mt-1 text-muted-foreground">
-                Request a new reset link to continue.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/forgot-password"
-            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-          >
-            Request new reset link
-          </Link>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Reset Password</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ResetPasswordForm />
-      </CardContent>
-    </Card>
-  );
-}
+export const dynamic = "force-dynamic";
 
 export default function ResetPasswordPage() {
-  return <AuthResetPasswordInner />;
+  return (
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-900/20 via-background to-background" />
+      <div className="relative z-10 w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center gap-3 text-center">
+          <div className="rounded-xl bg-amber-500/10 p-3 ring-1 ring-amber-500/20">
+            <Shield className="size-10 text-amber-400" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-wider text-amber-400">
+            GUILD COMMANDER
+          </h1>
+        </div>
+        <ResetPasswordContent />
+      </div>
+    </div>
+  );
 }
-

@@ -14,6 +14,10 @@ export type AuthActionState = {
   success?: string;
 };
 
+function getSiteUrl() {
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+}
+
 export async function login(
   _prevState: AuthActionState,
   formData: FormData
@@ -62,7 +66,7 @@ export async function register(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`,
     },
   });
 
@@ -94,7 +98,7 @@ export async function forgotPassword(
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
     {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/reset-password?next=/dashboard`,
+      redirectTo: `${getSiteUrl()}/auth/callback?next=/auth/reset-password`,
     }
   );
 
@@ -130,6 +134,31 @@ export async function resetPassword(
   }
 
   redirect("/dashboard");
+}
+
+export async function resendConfirmationEmail(
+  email: string
+): Promise<AuthActionState> {
+  if (!email?.trim()) {
+    return { error: "Email is required" };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: {
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`,
+    },
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return {
+    success: "Confirmation email sent. Check your inbox and spam folder.",
+  };
 }
 
 export async function signOut() {

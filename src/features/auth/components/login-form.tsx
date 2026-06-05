@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useEffect } from "react";
-import { login, type AuthActionState } from "@/features/auth/actions";
-import { DiscordButton } from "./discord-button";
+import {
+  login,
+  resendConfirmationEmail,
+  type AuthActionState,
+} from "@/features/auth/actions";
+import { GoogleButton } from "./google-button";
 import { AuthDivider } from "./auth-divider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,21 +16,47 @@ import { Label } from "@/components/ui/label";
 
 const initialState: AuthActionState = {};
 
-export function LoginForm() {
+interface LoginFormProps {
+  callbackError?: string;
+}
+
+export function LoginForm({ callbackError }: LoginFormProps) {
   const [state, formAction, pending] = useActionState(login, initialState);
+  const [email, setEmail] = useState("");
+  const [resending, setResending] = useState(false);
+
+  const needsConfirmation =
+    state.error?.toLowerCase().includes("confirm") ?? false;
+
+  useEffect(() => {
+    if (callbackError) toast.error(callbackError);
+  }, [callbackError]);
 
   useEffect(() => {
     if (state.error) toast.error(state.error);
   }, [state.error]);
 
+  const handleResend = async () => {
+    if (!email) {
+      toast.error("Enter your email address first.");
+      return;
+    }
+    setResending(true);
+    const result = await resendConfirmationEmail(email);
+    setResending(false);
+    if (result.error) {
+      toast.error(result.error);
+    } else {
+      toast.success(result.success ?? "Confirmation email sent.");
+    }
+  };
+
   return (
     <div className="space-y-5">
-      {/* Discord OAuth — primary CTA */}
-      <DiscordButton />
+      <GoogleButton />
 
       <AuthDivider />
 
-      {/* Email / password form */}
       <form action={formAction} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -38,6 +67,8 @@ export function LoginForm() {
             placeholder="commander@guild.com"
             required
             autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
 
@@ -61,13 +92,26 @@ export function LoginForm() {
         </div>
 
         {state.error && (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {state.error}
-          </p>
+          <div className="space-y-2">
+            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {state.error}
+            </p>
+            {needsConfirmation && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full text-sm"
+                onClick={handleResend}
+                disabled={resending}
+              >
+                {resending ? "Sending…" : "Resend confirmation email"}
+              </Button>
+            )}
+          </div>
         )}
 
         <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? "Signing in…" : "Sign In"}
+          {pending ? "Signing in…" : "Sign In with Email"}
         </Button>
       </form>
 

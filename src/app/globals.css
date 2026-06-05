@@ -125,11 +125,12 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    font-family: ui-sans-serif, system-ui, sans-serif, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading), var(--font-sans), sans-serif;
+    font-family: Georgia, "Times New Roman", serif;
   }
 }
