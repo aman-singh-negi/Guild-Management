@@ -28,6 +28,7 @@ npm install
 3. Run migrations in order via the Supabase SQL Editor:
    - `supabase/migrations/001_initial_schema.sql`
    - `supabase/migrations/002_discord_auth.sql`
+   - `supabase/migrations/003_fix_guild_creation_rls.sql`
 
 ### 3. Configure Discord Auth
 

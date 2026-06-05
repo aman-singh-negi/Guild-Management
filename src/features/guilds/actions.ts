@@ -98,18 +98,43 @@ export async function createGuild(formData: FormData) {
     return { error: "Name and tag are required" };
   }
 
-  const { data: guild, error: guildError } = await supabase
-    .from("guilds")
-    .insert({ name: name.trim(), tag: tag.trim().toUpperCase(), kingdom })
-    .select()
-    .single();
+  // Prefer RPC (atomic, RLS-safe). Falls back to direct insert if migration not run yet.
+  const { data: guildId, error: rpcError } = await supabase.rpc(
+    "create_guild_for_user",
+    {
+      p_name: name.trim(),
+      p_tag: tag.trim(),
+      p_kingdom: kingdom?.trim() || null,
+    }
+  );
+
+  if (!rpcError && guildId) {
+    await setActiveGuild(guildId);
+    revalidatePath("/dashboard");
+    return { success: true, guildId };
+  }
+
+  // Fallback: client-generated UUID avoids SELECT-after-INSERT RLS failure
+  const newGuildId = crypto.randomUUID();
+
+  const { error: guildError } = await supabase.from("guilds").insert({
+    id: newGuildId,
+    name: name.trim(),
+    tag: tag.trim().toUpperCase(),
+    kingdom: kingdom?.trim() || null,
+  });
 
   if (guildError) {
+    if (rpcError?.message?.includes("function") || rpcError?.code === "PGRST202") {
+      return {
+        error: `${guildError.message}. Run migration 003_fix_guild_creation_rls.sql in Supabase.`,
+      };
+    }
     return { error: guildError.message };
   }
 
   const { error: memberError } = await supabase.from("guild_users").insert({
-    guild_id: guild.id,
+    guild_id: newGuildId,
     user_id: user.id,
     role: "guild_leader",
   });
@@ -118,8 +143,8 @@ export async function createGuild(formData: FormData) {
     return { error: memberError.message };
   }
 
-  await setActiveGuild(guild.id);
+  await setActiveGuild(newGuildId);
   revalidatePath("/dashboard");
 
-  return { success: true, guildId: guild.id };
+  return { success: true, guildId: newGuildId };
 }
