@@ -3,7 +3,11 @@ export type RecruitmentStatus = "pending" | "accepted" | "rejected";
 
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
+  discord_id: string | null;
+  discord_username: string | null;
+  discord_avatar_url: string | null;
+  discord_display_name: string | null;
   is_platform_admin: boolean;
   created_at: string;
 }
@@ -37,6 +41,10 @@ export interface GuildSettings {
   minimum_guild_fest_points: number;
   minimum_dragon_arena_attendance: number;
   warning_limit: number;
+  discord_guild_id: string | null;
+  discord_officer_role_id: string | null;
+  discord_leader_role_id: string | null;
+  discord_verification_enabled: boolean;
   created_at: string;
 }
 

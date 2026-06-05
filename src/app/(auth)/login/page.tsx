@@ -1,31 +1,29 @@
 import type { Metadata } from "next";
 import { SetupBanner } from "@/components/setup-banner";
-import { LoginForm } from "@/features/auth/components/login-form";
+import { DiscordButton } from "@/features/auth/components/discord-button";
 
 export const metadata: Metadata = {
   title: "Sign In | Guild Commander",
 };
 
-const ERROR_MESSAGES: Record<string, string> = {
-  auth_callback_failed: "Sign-in failed. Please try again.",
-  auth_error: "Authentication error. Please try again.",
-};
-
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const params = await searchParams;
-  const callbackError = params.error
-    ? (ERROR_MESSAGES[params.error] ?? "Something went wrong. Please try again.")
-    : undefined;
-
+export default function LoginPage() {
   return (
-    <div>
-      <h2 className="mb-6 text-xl font-semibold">Welcome back, Commander</h2>
+    <div className="space-y-6 text-center">
+      <div>
+        <h2 className="text-xl font-semibold">Welcome, Commander</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Guild Commander is for Lords Mobile{" "}
+          <span className="text-amber-400">R4 Officers</span> and{" "}
+          <span className="text-amber-400">R5 Guild Leaders</span>.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Sign in with the Discord account linked to your guild leadership role.
+        </p>
+      </div>
+
       <SetupBanner />
-      <LoginForm callbackError={callbackError} />
+
+      <DiscordButton label="Continue with Discord" />
     </div>
   );
 }

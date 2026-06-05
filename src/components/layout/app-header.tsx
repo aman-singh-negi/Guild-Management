@@ -4,6 +4,8 @@ import Link from "next/link";
 import { LogOut, Menu, Shield } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import { GuildSwitcher } from "@/features/guilds/components/guild-switcher";
+import type { DiscordProfile } from "@/types/discord";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,10 +17,15 @@ import {
 import { AppSidebar } from "./app-sidebar";
 
 interface AppHeaderProps {
-  userEmail?: string;
+  discord?: DiscordProfile | null;
 }
 
-export function AppHeader({ userEmail }: AppHeaderProps) {
+export function AppHeader({ discord }: AppHeaderProps) {
+  const initials =
+    discord?.displayName?.slice(0, 2).toUpperCase() ??
+    discord?.username?.slice(0, 2).toUpperCase() ??
+    "GC";
+
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-amber-500/10 bg-background/80 px-4 backdrop-blur-md lg:px-6">
       <div className="flex items-center gap-3">
@@ -60,13 +67,31 @@ export function AppHeader({ userEmail }: AppHeaderProps) {
         <GuildSwitcher />
       </div>
       <div className="flex items-center gap-3">
-        {userEmail && (
-          <span className="hidden text-sm text-muted-foreground sm:inline">
-            {userEmail}
-          </span>
+        {discord && (
+          <div className="hidden items-center gap-2 sm:flex">
+            <Avatar className="size-8">
+              {discord.avatarUrl && (
+                <AvatarImage
+                  src={discord.avatarUrl}
+                  alt={discord.displayName ?? "Discord avatar"}
+                />
+              )}
+              <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="text-right text-sm leading-tight">
+              <p className="font-medium">
+                {discord.displayName ?? discord.username}
+              </p>
+              {discord.username && (
+                <p className="text-xs text-muted-foreground">
+                  @{discord.username}
+                </p>
+              )}
+            </div>
+          </div>
         )}
         <form action={signOut}>
-          <Button variant="ghost" size="icon" type="submit">
+          <Button variant="ghost" size="icon" type="submit" title="Sign out">
             <LogOut className="size-4" />
           </Button>
         </form>

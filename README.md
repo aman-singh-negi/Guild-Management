@@ -7,7 +7,7 @@ Multi-guild Lords Mobile management and analytics platform.
 - **Frontend:** Next.js 16 (App Router), TypeScript, Tailwind CSS, shadcn/ui
 - **Backend:** Next.js Server Actions & Route Handlers
 - **Database:** Supabase PostgreSQL with Row Level Security
-- **Auth:** Supabase Auth
+- **Auth:** Supabase Auth (Discord OAuth only)
 - **State:** Zustand (guild switcher)
 - **Charts:** Recharts (Phase 4)
 - **Excel:** xlsx (Phase 2)
@@ -25,14 +25,17 @@ npm install
 
 1. Create a project at [supabase.com](https://supabase.com)
 2. Copy `.env.local.example` to `.env.local` and fill in your keys
-3. Run the migration in `supabase/migrations/001_initial_schema.sql` via the Supabase SQL Editor
+3. Run migrations in order via the Supabase SQL Editor:
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_discord_auth.sql`
 
-### 3. Configure Auth
+### 3. Configure Discord Auth
 
-In Supabase Dashboard → Authentication → URL Configuration:
-
-- **Site URL:** `http://localhost:3000` (or your production URL)
-- **Redirect URLs:** `http://localhost:3000/auth/callback`
+1. Supabase → **Authentication → Providers → Discord** → Enable
+2. Add Discord Client ID and Secret from the [Discord Developer Portal](https://discord.com/developers/applications)
+3. Supabase → **Authentication → URL Configuration**:
+   - **Site URL:** `http://localhost:3000` (or your production URL)
+   - **Redirect URLs:** `http://localhost:3000/auth/callback`
 
 ### 4. Run locally
 
