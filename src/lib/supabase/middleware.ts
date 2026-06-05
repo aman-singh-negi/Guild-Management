@@ -12,6 +12,9 @@ const PROTECTED_PREFIXES = [
   "/uploads",
   "/settings",
   "/analytics",
+  "/recruitment",
+  "/weekly-stats",
+  "/monster-hunts",
 ];
 
 function isPublicPath(pathname: string): boolean {

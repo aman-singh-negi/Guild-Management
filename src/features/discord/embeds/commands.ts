@@ -293,6 +293,99 @@ export function embedCompareWeek(
   ];
 }
 
+export function embedGuildFest(
+  tag: string,
+  name: string,
+  summary: import("@/features/discord/queries").GuildFestSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .slice(0, TOP_N)
+    .map((r) => ({ label: r.playerName, value: `${r.points} pts` }));
+  return [
+    {
+      ...baseEmbed(`/guildfest — [${tag}]`, `Week of ${formatWeekDate(summary.weekStart)}`, summary.weekStart),
+      fields: [rankingField("Top 10 Points", top)],
+      footer: guildFooter(tag, name),
+    },
+  ];
+}
+
+export function embedDragonArena(
+  tag: string,
+  name: string,
+  summary: import("@/features/discord/queries").DragonArenaSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .slice(0, TOP_N)
+    .map((r) => ({
+      label: r.playerName,
+      value: r.participated ? `${r.wins}W` : "Absent",
+    }));
+  return [
+    {
+      ...baseEmbed(`/dragonarena — [${tag}]`, `Week of ${formatWeekDate(summary.weekStart)}`, summary.weekStart),
+      fields: [
+        { name: "Participants", value: String(summary.participatedCount), inline: true },
+        { name: "Total Wins", value: String(summary.totalWins), inline: true },
+        rankingField("Performance", top),
+      ],
+      footer: guildFooter(tag, name),
+    },
+  ];
+}
+
+export function embedKvk(
+  tag: string,
+  name: string,
+  summary: import("@/features/discord/queries").KvkSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .slice(0, TOP_N)
+    .map((r) => ({ label: r.playerName, value: formatNumber(r.kills) }));
+  return [
+    {
+      ...baseEmbed(`/kvk — [${tag}]`, `Week of ${formatWeekDate(summary.weekStart)}`, summary.weekStart),
+      fields: [
+        { name: "Participants", value: String(summary.participants), inline: true },
+        { name: "Total Kills", value: formatNumber(summary.totalKills), inline: true },
+        rankingField("Top KvK", top),
+      ],
+      footer: guildFooter(tag, name),
+    },
+  ];
+}
+
+export function embedRecruitment(
+  tag: string,
+  name: string,
+  applicants: { applicant_name: string; might: number | null; kills: number | null; status: string }[]
+): DiscordEmbed[] {
+  const pending = applicants.filter((a) => a.status === "pending");
+  const list =
+    pending.length > 0
+      ? pending
+          .slice(0, 10)
+          .map(
+            (a) =>
+              `• **${a.applicant_name}** — ${formatNumber(a.might)} might`
+          )
+          .join("\n")
+      : "No pending applicants";
+
+  return [
+    {
+      title: `📋 /recruitment — [${tag}]`,
+      description: list,
+      color: 0xf59e0b,
+      fields: [
+        { name: "Pending", value: String(pending.length), inline: true },
+        { name: "Total", value: String(applicants.length), inline: true },
+      ],
+      footer: guildFooter(tag, name),
+    },
+  ];
+}
+
 export function embedComingSoon(command: string): DiscordEmbed[] {
   return [
     {

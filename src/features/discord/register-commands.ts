@@ -150,19 +150,46 @@ const COMMAND_DEFINITIONS = [
   },
   {
     name: "dragonarena",
-    description: "Dragon Arena stats (coming soon)",
+    description: "Dragon Arena participation and wins",
+    options: [
+      {
+        name: "week",
+        description: "Week start date",
+        type: 3,
+        required: false,
+        autocomplete: true,
+      },
+    ],
   },
   {
     name: "guildfest",
-    description: "Guild Fest stats (coming soon)",
+    description: "Guild Fest points leaderboard",
+    options: [
+      {
+        name: "week",
+        description: "Week start date",
+        type: 3,
+        required: false,
+        autocomplete: true,
+      },
+    ],
   },
   {
     name: "kvk",
-    description: "KvK performance (coming soon)",
+    description: "KvK performance leaderboard",
+    options: [
+      {
+        name: "week",
+        description: "Week start date",
+        type: 3,
+        required: false,
+        autocomplete: true,
+      },
+    ],
   },
   {
     name: "recruitment",
-    description: "Recruitment tracker (coming soon)",
+    description: "View pending recruitment applicants",
   },
   {
     name: "wartracker",

@@ -11,6 +11,7 @@ import {
   Target,
   TrendingUp,
   Upload,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ const navItems = [
   { href: "/monster-hunts", label: "Monster Hunts", icon: Target },
   { href: "/reports", label: "Reports", icon: FileText },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/recruitment", label: "Recruitment", icon: UserPlus },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

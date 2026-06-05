@@ -245,7 +245,13 @@ export async function importUpload(
     let discordPosted = false;
     let discordError: string | undefined;
 
-    if (uploadType === "weekly_stats" || uploadType === "monster_hunts") {
+    if (
+      uploadType === "weekly_stats" ||
+      uploadType === "monster_hunts" ||
+      uploadType === "guild_fest" ||
+      uploadType === "dragon_arena" ||
+      uploadType === "kvk"
+    ) {
       const discordResult = await postDiscordUploadReport(
         guild.id,
         guild.name,

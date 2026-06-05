@@ -1,6 +1,9 @@
 import { formatGrowth, formatNumber } from "@/lib/format";
 import type { DiscordEmbed } from "@/lib/discord/types";
 import type {
+  DragonArenaSummary,
+  GuildFestSummary,
+  KvkSummary,
   MonsterHuntsSummary,
   WeeklyStatsSummary,
 } from "@/features/discord/queries";
@@ -200,4 +203,114 @@ export function huntsUploadPing(
     return `${mention} ${failedCount} member(s) below hunt requirements`.trim();
   }
   return `${mention} Weekly hunt report uploaded`.trim();
+}
+
+export function eventUploadPing(
+  officerRoleId: string | null,
+  event: string
+): string {
+  const mention = officerRoleId ? `<@&${officerRoleId}>` : "";
+  return `${mention} ${event} report uploaded`.trim();
+}
+
+export function buildGuildFestUploadEmbeds(
+  guildTag: string,
+  guildName: string,
+  summary: GuildFestSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .slice(0, TOP_N)
+    .map((r) => ({ label: r.playerName, value: `${r.points} pts` }));
+
+  return [
+    {
+      ...baseEmbed(
+        `🎪 Guild Fest — [${guildTag}] ${guildName}`,
+        `Week of ${formatWeekDate(summary.weekStart)}`,
+        summary.weekStart
+      ),
+      fields: [
+        rankingField("🏆 Top 10 Points", top),
+        {
+          name: "Below Minimum",
+          value: String(summary.failedCount),
+          inline: true,
+        },
+        {
+          name: "Min Required",
+          value: String(summary.minimumPoints),
+          inline: true,
+        },
+      ],
+      footer: guildFooter(guildTag, guildName),
+    },
+  ];
+}
+
+export function buildDragonArenaUploadEmbeds(
+  guildTag: string,
+  guildName: string,
+  summary: DragonArenaSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .filter((r) => r.wins > 0)
+    .slice(0, TOP_N)
+    .map((r) => ({ label: r.playerName, value: `${r.wins}W / ${r.losses}L` }));
+
+  return [
+    {
+      ...baseEmbed(
+        `🐉 Dragon Arena — [${guildTag}] ${guildName}`,
+        `Week of ${formatWeekDate(summary.weekStart)}`,
+        summary.weekStart
+      ),
+      fields: [
+        {
+          name: "Participants",
+          value: String(summary.participatedCount),
+          inline: true,
+        },
+        { name: "Total Wins", value: String(summary.totalWins), inline: true },
+        rankingField("Top Performers", top, "No wins recorded"),
+      ],
+      footer: guildFooter(guildTag, guildName),
+    },
+  ];
+}
+
+export function buildKvkUploadEmbeds(
+  guildTag: string,
+  guildName: string,
+  summary: KvkSummary
+): DiscordEmbed[] {
+  const top = summary.rows
+    .slice(0, TOP_N)
+    .map((r) => ({
+      label: r.playerName,
+      value: `${formatNumber(r.kills)} kills`,
+    }));
+
+  return [
+    {
+      ...baseEmbed(
+        `⚔️ KvK — [${guildTag}] ${guildName}`,
+        `Week of ${formatWeekDate(summary.weekStart)}`,
+        summary.weekStart
+      ),
+      fields: [
+        {
+          name: "Participants",
+          value: String(summary.participants),
+          inline: true,
+        },
+        {
+          name: "Total Kills",
+          value: formatNumber(summary.totalKills),
+          inline: true,
+        },
+        rankingField("🏆 Top 10 KvK", top),
+      ],
+      footer: guildFooter(guildTag, guildName),
+    },
+  ];
 }

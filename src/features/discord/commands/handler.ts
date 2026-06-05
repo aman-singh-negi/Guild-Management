@@ -2,7 +2,11 @@ import {
   embedCompareWeek,
   embedCompliance,
   embedComingSoon,
+  embedDragonArena,
+  embedGuildFest,
   embedGrowth,
+  embedKvk,
+  embedRecruitment,
   embedGuildStats,
   embedHunts,
   embedLeaderboard,
@@ -13,6 +17,12 @@ import {
 import {
   compareWeeksForGuild,
   getAvailableWeeksForGuild,
+  getDragonArenaForGuild,
+  getGuildFestForGuild,
+  getKvkForGuild,
+  getEventWeeksForGuild,
+  getLatestWeekForSource,
+  getRecruitmentForGuild,
   getComplianceForGuild,
   getGuildDashboardForDiscord,
   getLatestWeek,
@@ -250,10 +260,44 @@ export async function handleDiscordInteraction(
       return replyEmbeds(embedCompareWeek(guild_tag, guild_name, a, b));
     }
 
-    case "dragonarena":
-    case "guildfest":
-    case "kvk":
-    case "recruitment":
+    case "guildfest": {
+      const week =
+        getOption(options, "week") ??
+        (await getLatestWeekForSource(guild_id, "fest"));
+      if (!week) return noData("guild fest");
+      const summary = await getGuildFestForGuild(guild_id, week);
+      if (!summary) return noData("guild fest");
+      return replyEmbeds(embedGuildFest(guild_tag, guild_name, summary));
+    }
+
+    case "dragonarena": {
+      const week =
+        getOption(options, "week") ??
+        (await getLatestWeekForSource(guild_id, "dragon"));
+      if (!week) return noData("dragon arena");
+      const summary = await getDragonArenaForGuild(guild_id, week);
+      if (!summary) return noData("dragon arena");
+      return replyEmbeds(embedDragonArena(guild_tag, guild_name, summary));
+    }
+
+    case "kvk": {
+      const week =
+        getOption(options, "week") ??
+        (await getLatestWeekForSource(guild_id, "kvk"));
+      if (!week) return noData("kvk");
+      const summary = await getKvkForGuild(guild_id, week);
+      if (!summary) return noData("kvk");
+      return replyEmbeds(embedKvk(guild_tag, guild_name, summary));
+    }
+
+    case "recruitment": {
+      const applicants = await getRecruitmentForGuild(guild_id);
+      return replyEmbeds(
+        embedRecruitment(guild_tag, guild_name, applicants),
+        true
+      );
+    }
+
     case "wartracker":
       return replyEmbeds(embedComingSoon(command));
 
@@ -279,12 +323,24 @@ export async function handleDiscordAutocomplete(
     return { type: 8, data: { choices: [] } };
   }
 
-  const source =
-    command === "hunts" || command === "compliance" || command === "noncompliant"
-      ? "hunts"
-      : "stats";
+  let source: "stats" | "hunts" | "fest" | "dragon" | "kvk" = "stats";
+  if (command === "hunts" || command === "compliance" || command === "noncompliant") {
+    source = "hunts";
+  } else if (command === "guildfest") {
+    source = "fest";
+  } else if (command === "dragonarena") {
+    source = "dragon";
+  } else if (command === "kvk") {
+    source = "kvk";
+  }
 
-  const weeks = await getAvailableWeeksForGuild(config.guild_id, source);
+  const weeks =
+    source === "fest" || source === "dragon" || source === "kvk"
+      ? await getEventWeeksForGuild(config.guild_id, source)
+      : await getAvailableWeeksForGuild(
+          config.guild_id,
+          source === "hunts" ? "hunts" : "stats"
+        );
   const query = (focused?.value as string | undefined)?.toLowerCase() ?? "";
 
   const choices = weeks

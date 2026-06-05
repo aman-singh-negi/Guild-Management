@@ -388,4 +388,180 @@ export async function compareWeeksForGuild(
   return { weekA: a, weekB: b };
 }
 
+export interface EventRow {
+  memberId: string;
+  playerName: string;
+  value: number;
+  participated?: boolean;
+}
+
+export interface GuildFestSummary {
+  weekStart: string;
+  minimumPoints: number;
+  totalPoints: number;
+  failedCount: number;
+  rows: { memberId: string; playerName: string; points: number; meetsRequirement: boolean }[];
+}
+
+export async function getGuildFestForGuild(
+  guildId: string,
+  weekStart: string
+): Promise<GuildFestSummary | null> {
+  const supabase = db();
+  const { data: settings } = await supabase
+    .from("guild_settings")
+    .select("minimum_guild_fest_points")
+    .eq("guild_id", guildId)
+    .single();
+
+  const minimumPoints = settings?.minimum_guild_fest_points ?? 0;
+
+  const { data } = await supabase
+    .from("guild_fest")
+    .select("member_id, points, members(player_name)")
+    .eq("guild_id", guildId)
+    .eq("week_start", weekStart)
+    .order("points", { ascending: false });
+
+  if (!data?.length) return null;
+
+  const rows = data.map((row) => ({
+    memberId: row.member_id,
+    playerName: memberPlayerName(
+      row.members as { player_name: string } | { player_name: string }[] | null
+    ),
+    points: row.points,
+    meetsRequirement: row.points >= minimumPoints,
+  }));
+
+  return {
+    weekStart,
+    minimumPoints,
+    totalPoints: rows.reduce((s, r) => s + r.points, 0),
+    failedCount: rows.filter((r) => !r.meetsRequirement).length,
+    rows,
+  };
+}
+
+export interface DragonArenaSummary {
+  weekStart: string;
+  participatedCount: number;
+  totalWins: number;
+  rows: { memberId: string; playerName: string; participated: boolean; wins: number; losses: number }[];
+}
+
+export async function getDragonArenaForGuild(
+  guildId: string,
+  weekStart: string
+): Promise<DragonArenaSummary | null> {
+  const supabase = db();
+  const { data } = await supabase
+    .from("dragon_arena")
+    .select("member_id, participated, wins, losses, members(player_name)")
+    .eq("guild_id", guildId)
+    .eq("week_start", weekStart)
+    .order("wins", { ascending: false });
+
+  if (!data?.length) return null;
+
+  const rows = data.map((row) => ({
+    memberId: row.member_id,
+    playerName: memberPlayerName(
+      row.members as { player_name: string } | { player_name: string }[] | null
+    ),
+    participated: row.participated,
+    wins: row.wins,
+    losses: row.losses,
+  }));
+
+  return {
+    weekStart,
+    participatedCount: rows.filter((r) => r.participated).length,
+    totalWins: rows.reduce((s, r) => s + r.wins, 0),
+    rows,
+  };
+}
+
+export interface KvkSummary {
+  weekStart: string;
+  totalKills: number;
+  totalDestroyed: number;
+  participants: number;
+  rows: { memberId: string; playerName: string; kills: number; destroyedMight: number; participated: boolean }[];
+}
+
+export async function getKvkForGuild(
+  guildId: string,
+  weekStart: string
+): Promise<KvkSummary | null> {
+  const supabase = db();
+  const { data } = await supabase
+    .from("kvk")
+    .select("member_id, kills, destroyed_might, participated, members(player_name)")
+    .eq("guild_id", guildId)
+    .eq("week_start", weekStart)
+    .order("kills", { ascending: false });
+
+  if (!data?.length) return null;
+
+  const rows = data.map((row) => ({
+    memberId: row.member_id,
+    playerName: memberPlayerName(
+      row.members as { player_name: string } | { player_name: string }[] | null
+    ),
+    kills: Number(row.kills),
+    destroyedMight: Number(row.destroyed_might),
+    participated: row.participated,
+  }));
+
+  return {
+    weekStart,
+    totalKills: rows.reduce((s, r) => s + r.kills, 0),
+    totalDestroyed: rows.reduce((s, r) => s + r.destroyedMight, 0),
+    participants: rows.filter((r) => r.participated).length,
+    rows,
+  };
+}
+
+export async function getRecruitmentForGuild(guildId: string) {
+  const supabase = db();
+  const { data } = await supabase
+    .from("recruitment")
+    .select("*")
+    .eq("guild_id", guildId)
+    .order("created_at", { ascending: false })
+    .limit(15);
+
+  return data ?? [];
+}
+
+export async function getLatestWeekForSource(
+  guildId: string,
+  source: "fest" | "dragon" | "kvk"
+): Promise<string | null> {
+  const weeks = await getEventWeeksForGuild(guildId, source);
+  return weeks[0] ?? null;
+}
+
+export async function getEventWeeksForGuild(
+  guildId: string,
+  source: "fest" | "dragon" | "kvk"
+): Promise<string[]> {
+  const supabase = db();
+  const table =
+    source === "fest"
+      ? "guild_fest"
+      : source === "dragon"
+        ? "dragon_arena"
+        : "kvk";
+
+  const { data } = await supabase
+    .from(table)
+    .select("week_start")
+    .eq("guild_id", guildId)
+    .order("week_start", { ascending: false });
+
+  return [...new Set((data ?? []).map((r) => r.week_start))];
+}
+
 export { growthPercent };
