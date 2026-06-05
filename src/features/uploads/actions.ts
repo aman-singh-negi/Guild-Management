@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { requireOfficerOrLeader } from "@/lib/permissions";
-import { postDiscordUploadReport } from "@/features/discord/report-posting";
+import { postDiscordUploadReport } from "@/features/discord/report-poster";
 import { parseExcelBuffer } from "./parsers";
 import type { ImportPayload, ImportResult, ParsePreview, UploadType } from "./types";
 

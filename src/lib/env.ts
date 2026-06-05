@@ -22,6 +22,36 @@ export function getDiscordClientId(): string | null {
   return id || null;
 }
 
+export function getDiscordPublicKey(): string | null {
+  const key = process.env.DISCORD_PUBLIC_KEY?.trim();
+  return key || null;
+}
+
+export function getDiscordApplicationId(): string | null {
+  const id = process.env.DISCORD_APPLICATION_ID?.trim();
+  if (id) return id;
+
+  const token = getDiscordBotToken();
+  if (!token) return null;
+
+  const part = token.split(".")[0];
+  if (!part) return null;
+
+  try {
+    return Buffer.from(part, "base64").toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 export function isDiscordVerificationConfigured(): boolean {
   return !!getDiscordBotToken();
+}
+
+export function isDiscordBotFullyConfigured(): boolean {
+  return !!(
+    getDiscordBotToken() &&
+    getDiscordPublicKey() &&
+    getDiscordApplicationId()
+  );
 }

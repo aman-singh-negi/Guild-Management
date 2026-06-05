@@ -231,16 +231,53 @@ export async function testDiscordReportPost() {
       return { error: "Set a report channel ID first" };
     }
 
-    const { postDiscordChannelMessage } = await import("@/lib/discord/api");
-    await postDiscordChannelMessage(
-      settings.discord_report_channel_id,
-      `✅ **Guild Commander** test message for [${membership.guild.tag}] — your report channel is configured correctly.`
+    const { embedTestReport } = await import(
+      "@/features/discord/embeds/commands"
     );
+    const { postDiscordChannelPayload } = await import("@/lib/discord/api");
 
-    return { success: true, message: "Test message posted to Discord" };
+    const mention = settings.discord_officer_role_id
+      ? `<@&${settings.discord_officer_role_id}>`
+      : undefined;
+
+    await postDiscordChannelPayload(settings.discord_report_channel_id, {
+      content: mention,
+      embeds: embedTestReport(membership.guild.tag, membership.guild.name),
+    });
+
+    return { success: true, message: "Test embed report posted to Discord" };
   } catch (e) {
     return {
       error: e instanceof Error ? e.message : "Failed to post test message",
+    };
+  }
+}
+
+export async function registerDiscordCommands() {
+  try {
+    const membership = await getActiveMembership();
+    if (!membership) return { error: "No active guild" };
+    if (membership.role !== "guild_leader") {
+      return { error: "Only guild leaders can register slash commands" };
+    }
+
+    if (!isDiscordVerificationConfigured()) {
+      return { error: "DISCORD_BOT_TOKEN is not configured" };
+    }
+
+    const { registerGuildCommanderSlashCommands } = await import(
+      "@/features/discord/register-commands"
+    );
+    const count = await registerGuildCommanderSlashCommands();
+
+    return {
+      success: true,
+      message: `Registered ${count} slash commands globally. They may take up to 1 hour to appear in Discord.`,
+    };
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error ? e.message : "Failed to register slash commands",
     };
   }
 }

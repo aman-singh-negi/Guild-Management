@@ -1,4 +1,5 @@
-import { getDiscordBotToken } from "@/lib/env";
+import type { DiscordEmbed } from "@/lib/discord/types";
+import { getDiscordApplicationId, getDiscordBotToken } from "@/lib/env";
 
 export interface DiscordGuildMember {
   user: { id: string };
@@ -48,17 +49,29 @@ export interface DiscordMessage {
   id: string;
 }
 
+export interface DiscordMessagePayload {
+  content?: string;
+  embeds?: DiscordEmbed[];
+}
+
 export async function postDiscordChannelMessage(
   channelId: string,
   content: string
+): Promise<DiscordMessage> {
+  return postDiscordChannelPayload(channelId, { content });
+}
+
+export async function postDiscordChannelPayload(
+  channelId: string,
+  payload: DiscordMessagePayload
 ): Promise<DiscordMessage> {
   const token = getDiscordBotToken();
   if (!token) {
     throw new Error("DISCORD_BOT_TOKEN is not configured");
   }
 
-  if (content.length > 2000) {
-    throw new Error("Discord message exceeds 2000 character limit");
+  if (payload.content && payload.content.length > 2000) {
+    throw new Error("Discord message content exceeds 2000 character limit");
   }
 
   const res = await fetch(
@@ -70,8 +83,8 @@ export async function postDiscordChannelMessage(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        content,
-        allowed_mentions: { parse: ["roles"] },
+        ...payload,
+        allowed_mentions: { parse: [], roles: payload.content?.includes("<@&") ? extractRoleMentions(payload.content) : [] },
       }),
       cache: "no-store",
     }
@@ -83,4 +96,37 @@ export async function postDiscordChannelMessage(
   }
 
   return res.json() as Promise<DiscordMessage>;
+}
+
+function extractRoleMentions(content: string): string[] {
+  const matches = content.match(/<@&(\d+)>/g) ?? [];
+  return matches.map((m) => m.replace(/<@&|>/g, ""));
+}
+
+export async function registerDiscordSlashCommands(
+  commands: Record<string, unknown>[]
+): Promise<void> {
+  const token = getDiscordBotToken();
+  const appId = getDiscordApplicationId();
+  if (!token || !appId) {
+    throw new Error("DISCORD_BOT_TOKEN and DISCORD_APPLICATION_ID required");
+  }
+
+  const res = await fetch(
+    `https://discord.com/api/v10/applications/${appId}/commands`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bot ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(commands),
+      cache: "no-store",
+    }
+  );
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Failed to register commands: ${res.status} ${body}`);
+  }
 }

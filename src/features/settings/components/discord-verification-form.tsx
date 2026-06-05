@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  registerDiscordCommands,
   syncMyDiscordAccess,
   testDiscordReportPost,
   testDiscordVerification,
@@ -46,6 +47,7 @@ export function DiscordVerificationForm({
   const [isSyncing, startSync] = useTransition();
   const [isTesting, startTest] = useTransition();
   const [isPosting, startPost] = useTransition();
+  const [isRegistering, startRegister] = useTransition();
 
   const handleSubmit = (formData: FormData) => {
     startTransition(async () => {
@@ -75,7 +77,15 @@ export function DiscordVerificationForm({
     startPost(async () => {
       const result = await testDiscordReportPost();
       if (result.error) toast.error(result.error);
-      else toast.success(result.message ?? "Test message posted");
+      else toast.success(result.message ?? "Test report posted");
+    });
+  };
+
+  const handleRegister = () => {
+    startRegister(async () => {
+      const result = await registerDiscordCommands();
+      if (result.error) toast.error(result.error);
+      else toast.success(result.message ?? "Commands registered");
     });
   };
 
@@ -236,6 +246,20 @@ export function DiscordVerificationForm({
                   type="button"
                   variant="outline"
                   size="sm"
+                  onClick={handleRegister}
+                  disabled={isRegistering || !botConfigured}
+                >
+                  {isRegistering ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
+                  Register Slash Commands
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={handleTest}
                   disabled={isTesting || !botConfigured}
                 >
@@ -258,7 +282,7 @@ export function DiscordVerificationForm({
                   ) : (
                     <MessageSquare className="size-4" />
                   )}
-                  Test Report Channel
+                  Test Discord Report
                 </Button>
               </>
             )}
