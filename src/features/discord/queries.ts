@@ -30,13 +30,16 @@ export interface MonsterHuntRow {
   memberId: string;
   playerName: string;
   huntCount: number;
+  huntGrowth: number | null;
   meetsRequirement: boolean;
 }
 
 export interface MonsterHuntsSummary {
   weekStart: string;
+  previousWeek: string | null;
   minimumHunts: number;
   totalHunts: number;
+  huntGrowth: number | null;
   averageHunts: number;
   participationRate: number;
   failedCount: number;
@@ -148,6 +151,22 @@ async function getPreviousStatsWeek(
   return data?.week_start ?? null;
 }
 
+async function getPreviousHuntWeek(
+  supabase: SupabaseClient,
+  guildId: string,
+  weekStart: string
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("monster_hunts")
+    .select("week_start")
+    .eq("guild_id", guildId)
+    .lt("week_start", weekStart)
+    .order("week_start", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.week_start ?? null;
+}
+
 export async function getWeeklyStatsForGuild(
   guildId: string,
   weekStart: string
@@ -232,6 +251,7 @@ export async function getMonsterHuntsForGuild(
   minimumHunts?: number
 ): Promise<MonsterHuntsSummary | null> {
   const supabase = db();
+  const previousWeek = await getPreviousHuntWeek(supabase, guildId, weekStart);
 
   let minHunts = minimumHunts;
   if (minHunts === undefined) {
@@ -259,23 +279,47 @@ export async function getMonsterHuntsForGuild(
 
   if (!hunts?.length) return null;
 
-  const rows: MonsterHuntRow[] = hunts.map((row) => ({
-    memberId: row.member_id,
-    playerName: memberPlayerName(
-      row.members as { player_name: string } | { player_name: string }[] | null
-    ),
-    huntCount: row.hunt_count,
-    meetsRequirement: row.hunt_count >= minHunts!,
-  }));
+  const prevMap = new Map<string, number>();
+  if (previousWeek) {
+    const { data: prev } = await supabase
+      .from("monster_hunts")
+      .select("member_id, hunt_count")
+      .eq("guild_id", guildId)
+      .eq("week_start", previousWeek);
+    for (const row of prev ?? []) {
+      prevMap.set(row.member_id, row.hunt_count);
+    }
+  }
+
+  const rows: MonsterHuntRow[] = hunts.map((row) => {
+    const prev = prevMap.get(row.member_id);
+    return {
+      memberId: row.member_id,
+      playerName: memberPlayerName(
+        row.members as { player_name: string } | { player_name: string }[] | null
+      ),
+      huntCount: row.hunt_count,
+      huntGrowth: prev != null ? growthDiff(row.hunt_count, prev) : null,
+      meetsRequirement: row.hunt_count >= minHunts!,
+    };
+  });
 
   const totalHunts = rows.reduce((s, r) => s + r.huntCount, 0);
   const failedCount = rows.filter((r) => !r.meetsRequirement).length;
   const activeMembers = memberCount ?? rows.length;
 
+  let huntGrowth: number | null = null;
+  if (previousWeek) {
+    const prevTotal = [...prevMap.values()].reduce((s, count) => s + count, 0);
+    huntGrowth = growthDiff(totalHunts, prevTotal);
+  }
+
   return {
     weekStart,
+    previousWeek,
     minimumHunts: minHunts!,
     totalHunts,
+    huntGrowth,
     averageHunts: rows.length ? Math.round(totalHunts / rows.length) : 0,
     participationRate:
       activeMembers > 0 ? Math.round((rows.length / activeMembers) * 100) : 100,

@@ -28,7 +28,7 @@ export default async function MonsterHuntsPage({
       <div>
         <h1 className="text-2xl font-bold">Monster Hunts</h1>
         <p className="text-muted-foreground">
-          Rank hunters and monitor hunt requirement compliance.
+          Rank hunters, compare week-over-week hunt changes, and monitor compliance.
         </p>
       </div>
       <MonsterHuntsView

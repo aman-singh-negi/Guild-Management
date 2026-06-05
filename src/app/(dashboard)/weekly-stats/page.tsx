@@ -28,7 +28,7 @@ export default async function WeeklyStatsPage({
       <div>
         <h1 className="text-2xl font-bold">Weekly Stats</h1>
         <p className="text-muted-foreground">
-          Track member might, kills, and week-over-week growth.
+          Track member might, kills, destroyed might, and week-over-week changes.
         </p>
       </div>
       <WeeklyStatsView

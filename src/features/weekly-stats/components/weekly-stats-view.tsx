@@ -6,6 +6,7 @@ import type { WeeklyStatsSummary } from "@/features/reports/actions";
 import { WeekSelector } from "@/components/layout/week-selector";
 import { StatCard } from "@/components/layout/stat-card";
 import { EmptyState } from "@/components/layout/empty-state";
+import { GrowthValue } from "@/components/layout/growth-value";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -18,7 +19,14 @@ import {
 import { formatGrowth, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type SortKey = "playerName" | "might" | "kills" | "destroyedMight" | "mightGrowth";
+type SortKey =
+  | "playerName"
+  | "might"
+  | "kills"
+  | "destroyedMight"
+  | "mightGrowth"
+  | "killGrowth"
+  | "destroyedGrowth";
 
 interface WeeklyStatsViewProps {
   weeks: string[];
@@ -47,8 +55,12 @@ export function WeeklyStatsView({
       let cmp = 0;
       if (sortKey === "playerName") {
         cmp = a.playerName.localeCompare(b.playerName);
-      } else if (sortKey === "mightGrowth") {
-        cmp = (a.mightGrowth ?? -Infinity) - (b.mightGrowth ?? -Infinity);
+      } else if (
+        sortKey === "mightGrowth" ||
+        sortKey === "killGrowth" ||
+        sortKey === "destroyedGrowth"
+      ) {
+        cmp = (a[sortKey] ?? -Infinity) - (b[sortKey] ?? -Infinity);
       } else {
         cmp = a[sortKey] - b[sortKey];
       }
@@ -115,13 +127,35 @@ export function WeeklyStatsView({
               icon={TrendingUp}
             />
             <StatCard
+              title="Kill Growth"
+              value={
+                summary.killGrowth != null
+                  ? formatGrowth(
+                      summary.totalKills,
+                      summary.totalKills - summary.killGrowth
+                    )
+                  : "—"
+              }
+              subtitle={
+                !summary.previousWeek ? "Need prior week data" : undefined
+              }
+              trend={
+                summary.killGrowth != null && summary.killGrowth > 0
+                  ? "up"
+                  : summary.killGrowth != null && summary.killGrowth < 0
+                    ? "down"
+                    : "neutral"
+              }
+              icon={TrendingUp}
+            />
+            <StatCard
               title="Destroyed Might"
               value={formatNumber(summary.totalDestroyed)}
               icon={Crown}
             />
           </div>
 
-          <div className="rounded-lg border border-amber-500/10 bg-card/60">
+          <div className="overflow-x-auto rounded-lg border border-amber-500/10 bg-card/60">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -141,7 +175,7 @@ export function WeeklyStatsView({
                   </TableHead>
                   <TableHead className="text-right">
                     <SortButton
-                      label="Growth"
+                      label="Might Δ"
                       active={sortKey === "mightGrowth"}
                       onClick={() => toggleSort("mightGrowth")}
                     />
@@ -155,9 +189,23 @@ export function WeeklyStatsView({
                   </TableHead>
                   <TableHead className="text-right">
                     <SortButton
+                      label="Kills Δ"
+                      active={sortKey === "killGrowth"}
+                      onClick={() => toggleSort("killGrowth")}
+                    />
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <SortButton
                       label="Destroyed"
                       active={sortKey === "destroyedMight"}
                       onClick={() => toggleSort("destroyedMight")}
+                    />
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <SortButton
+                      label="Destroyed Δ"
+                      active={sortKey === "destroyedGrowth"}
+                      onClick={() => toggleSort("destroyedGrowth")}
                     />
                   </TableHead>
                 </TableRow>
@@ -172,25 +220,22 @@ export function WeeklyStatsView({
                       {formatNumber(row.might)}
                     </TableCell>
                     <TableCell className="text-right">
-                      {row.mightGrowth != null ? (
-                        <span
-                          className={cn(
-                            "font-medium",
-                            row.mightGrowth > 0 && "text-emerald-400",
-                            row.mightGrowth < 0 && "text-red-400"
-                          )}
-                        >
-                          {formatGrowth(row.might, row.might - row.mightGrowth)}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
+                      <GrowthValue current={row.might} growth={row.mightGrowth} />
                     </TableCell>
                     <TableCell className="text-right">
                       {formatNumber(row.kills)}
                     </TableCell>
                     <TableCell className="text-right">
+                      <GrowthValue current={row.kills} growth={row.killGrowth} />
+                    </TableCell>
+                    <TableCell className="text-right">
                       {formatNumber(row.destroyedMight)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <GrowthValue
+                        current={row.destroyedMight}
+                        growth={row.destroyedGrowth}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
