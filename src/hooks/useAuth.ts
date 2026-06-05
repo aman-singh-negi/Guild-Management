@@ -29,38 +29,43 @@ export function useAuth(): AuthState {
   });
 
   useEffect(() => {
-    try {
-      const supabase = createClient();
+    let mounted = true;
+    let subscription: { unsubscribe: () => void } | undefined;
 
-      const applySession = (session: Session | null) => {
-        const user = session?.user ?? null;
-        setState({
-          user,
-          session,
-          discord: extractDiscordProfile(user),
-          loading: false,
-        });
-      };
-
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        applySession(session);
-      });
-
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
-        applySession(session);
-      });
-
-      return () => subscription.unsubscribe();
-    } catch {
+    const applySession = (session: Session | null) => {
+      if (!mounted) return;
+      const user = session?.user ?? null;
       setState({
-        user: null,
-        session: null,
-        discord: emptyDiscord,
+        user,
+        session,
+        discord: extractDiscordProfile(user),
         loading: false,
       });
-    }
+    };
+
+    void (async () => {
+      try {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        applySession(session);
+
+        const {
+          data: { subscription: authSubscription },
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          applySession(nextSession);
+        });
+        subscription = authSubscription;
+      } catch {
+        applySession(null);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   return state;

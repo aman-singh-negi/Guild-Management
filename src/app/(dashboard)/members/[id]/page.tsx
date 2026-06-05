@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Crown, Swords, Target, TrendingUp } from "lucide-react";
+import { ArrowLeft, Award, Crown, Swords, Target, TrendingUp } from "lucide-react";
 import { getMemberById } from "@/features/members/actions";
 import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +38,7 @@ export default async function MemberProfilePage({
 
   if (!data) notFound();
 
-  const { member, stats, hunts, warnings } = data;
+  const { member, stats, hunts, warnings, badges } = data;
   const latest = stats[0];
 
   return (
@@ -102,6 +102,31 @@ export default async function MemberProfilePage({
           </CardContent>
         </Card>
       </div>
+
+      {badges.length > 0 && (
+        <Card className="border-amber-500/10 bg-card/60">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Award className="size-4 text-amber-400" />
+              Achievements
+            </CardTitle>
+            <CardDescription>Earned badges and weekly honors</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {badges.map((badge) => (
+                <Badge
+                  key={badge.id}
+                  variant="secondary"
+                  className="border-amber-500/20 bg-amber-500/10 text-amber-100"
+                >
+                  {badge.badge_name}
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="border-amber-500/10 bg-card/60">

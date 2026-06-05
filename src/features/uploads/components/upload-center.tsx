@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -132,13 +132,15 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
     [runPreview, uploadType, weekStart]
   );
 
-  // Re-parse when type or week changes if file already selected
-  useEffect(() => {
-    if (file) {
-      runPreview(file, uploadType, weekStart);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploadType, weekStart]);
+  const handleUploadTypeChange = (value: UploadType) => {
+    setUploadType(value);
+    if (file) runPreview(file, value, weekStart);
+  };
+
+  const handleWeekStartChange = (value: string) => {
+    setWeekStart(value);
+    if (file) runPreview(file, uploadType, value);
+  };
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -223,7 +225,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
           <Label>Report Type</Label>
           <Select
             value={uploadType}
-            onValueChange={(v) => setUploadType(v as UploadType)}
+            onValueChange={(v) => handleUploadTypeChange(v as UploadType)}
           >
             <SelectTrigger>
               <SelectValue />
@@ -246,7 +248,7 @@ export function UploadCenter({ canUpload }: UploadCenterProps) {
             id="weekStart"
             type="date"
             value={weekStart}
-            onChange={(e) => setWeekStart(e.target.value)}
+            onChange={(e) => handleWeekStartChange(e.target.value)}
           />
         </div>
       </div>

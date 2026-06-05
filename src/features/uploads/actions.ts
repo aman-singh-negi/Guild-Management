@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { requireOfficerOrLeader } from "@/lib/permissions";
+import { awardAchievementsAfterUpload } from "@/features/achievements/award";
 import { postDiscordUploadReport } from "@/features/discord/report-poster";
 import { parseExcelBuffer } from "./parsers";
 import type { ImportPayload, ImportResult, ParsePreview, UploadType } from "./types";
@@ -234,6 +235,13 @@ export async function importUpload(
       file_type: uploadType,
       uploaded_by: user.id,
     });
+
+    await awardAchievementsAfterUpload(
+      supabase,
+      guild.id,
+      weekStart,
+      uploadType
+    );
 
     revalidatePath("/dashboard");
     revalidatePath("/uploads");

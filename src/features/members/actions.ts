@@ -5,11 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveGuild } from "@/features/guilds/actions";
 import { requireOfficerOrLeader } from "@/lib/permissions";
 import { memberSchema, warningSchema } from "./schemas";
-import type { Member, MonsterHunt, WeeklyStat, Warning } from "@/types/database";
+import type { Badge, Member, MonsterHunt, WeeklyStat, Warning } from "@/types/database";
 
 export interface MemberWithStats extends Member {
   current_might: number | null;
   current_kills: number | null;
+  warning_count: number;
+  at_warning_limit: boolean;
 }
 
 export async function getMembers(): Promise<MemberWithStats[]> {
@@ -18,13 +20,22 @@ export async function getMembers(): Promise<MemberWithStats[]> {
 
   const supabase = await createClient();
 
-  const { data: members, error } = await supabase
-    .from("members")
-    .select("*")
-    .eq("guild_id", guild.id)
-    .order("player_name");
+  const [{ data: members, error }, { data: settings }] = await Promise.all([
+    supabase
+      .from("members")
+      .select("*")
+      .eq("guild_id", guild.id)
+      .order("player_name"),
+    supabase
+      .from("guild_settings")
+      .select("warning_limit")
+      .eq("guild_id", guild.id)
+      .single(),
+  ]);
 
   if (error || !members) return [];
+
+  const warningLimit = settings?.warning_limit ?? 3;
 
   const { data: stats } = await supabase
     .from("weekly_stats")
@@ -42,12 +53,28 @@ export async function getMembers(): Promise<MemberWithStats[]> {
     }
   }
 
+  const { data: warningCounts } = await supabase
+    .from("warnings")
+    .select("member_id")
+    .eq("guild_id", guild.id);
+
+  const warningsByMember = new Map<string, number>();
+  for (const w of warningCounts ?? []) {
+    warningsByMember.set(
+      w.member_id,
+      (warningsByMember.get(w.member_id) ?? 0) + 1
+    );
+  }
+
   return members.map((member) => {
     const latest = latestByMember.get(member.id);
+    const warningCount = warningsByMember.get(member.id) ?? 0;
     return {
       ...member,
       current_might: latest?.might ?? null,
       current_kills: latest?.kills ?? null,
+      warning_count: warningCount,
+      at_warning_limit: warningCount >= warningLimit,
     };
   });
 }
@@ -59,6 +86,7 @@ export async function getMemberById(
   stats: WeeklyStat[];
   hunts: MonsterHunt[];
   warnings: Warning[];
+  badges: Badge[];
 } | null> {
   const guild = await getActiveGuild();
   if (!guild) return null;
@@ -81,7 +109,8 @@ export async function getMemberById(
     .eq("guild_id", guild.id)
     .order("week_start", { ascending: false });
 
-  const [{ data: hunts }, { data: warnings }] = await Promise.all([
+  const [{ data: hunts }, { data: warnings }, { data: badges }] =
+    await Promise.all([
     supabase
       .from("monster_hunts")
       .select("*")
@@ -94,6 +123,12 @@ export async function getMemberById(
       .eq("member_id", memberId)
       .eq("guild_id", guild.id)
       .order("issued_at", { ascending: false }),
+    supabase
+      .from("badges")
+      .select("*")
+      .eq("member_id", memberId)
+      .eq("guild_id", guild.id)
+      .order("awarded_at", { ascending: false }),
   ]);
 
   return {
@@ -101,6 +136,7 @@ export async function getMemberById(
     stats: stats ?? [],
     hunts: hunts ?? [],
     warnings: warnings ?? [],
+    badges: badges ?? [],
   };
 }
 
@@ -220,6 +256,7 @@ export async function issueWarning(formData: FormData) {
     if (error) return { error: error.message };
 
     revalidatePath("/members");
+    revalidatePath("/dashboard");
     revalidatePath(`/members/${parsed.data.member_id}`);
     return { success: true };
   } catch (e) {

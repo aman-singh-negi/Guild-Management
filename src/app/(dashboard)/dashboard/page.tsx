@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  AlertTriangle,
   Crown,
   Swords,
   Target,
@@ -12,6 +13,7 @@ import {
   getDashboardStats,
   formatNumber,
 } from "@/features/dashboard/actions";
+import { getMembers } from "@/features/members/actions";
 import { getComplianceFailures } from "@/features/reports/actions";
 import { CreateGuildForm } from "@/features/guilds/components/create-guild-form";
 import { JoinGuildForm } from "@/features/guilds/components/join-guild-form";
@@ -74,9 +76,13 @@ export default async function DashboardPage({
 
   const activeGuild = await getActiveGuild();
   const stats = await getDashboardStats(activeGuild!.id);
-  const complianceFailures = stats.latestWeek
-    ? await getComplianceFailures(stats.latestWeek)
-    : [];
+  const [complianceFailures, members] = await Promise.all([
+    stats.latestWeek
+      ? getComplianceFailures(stats.latestWeek)
+      : Promise.resolve([]),
+    getMembers(),
+  ]);
+  const atWarningLimit = members.filter((m) => m.at_warning_limit);
 
   const supabase = await createClient();
   const { data: recentUploads } = await supabase
@@ -187,6 +193,44 @@ export default async function DashboardPage({
         <Card className="border-amber-500/10 bg-card/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
+              <AlertTriangle className="size-4 text-destructive" />
+              At Warning Limit
+            </CardTitle>
+            <CardDescription>
+              Members who reached the configured warning threshold
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {atWarningLimit.length > 0 ? (
+              <ul className="space-y-2">
+                {atWarningLimit.map((member) => (
+                  <li
+                    key={member.id}
+                    className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm"
+                  >
+                    <span>{member.player_name}</span>
+                    <span className="font-medium text-destructive">
+                      {member.warning_count} warnings
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="No members at limit"
+                description="Members who reach the warning limit in Settings will appear here."
+                className="py-8"
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="border-amber-500/10 bg-card/60">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
               <Swords className="size-4 text-amber-400" />
               Members Below Requirements
             </CardTitle>
@@ -217,37 +261,37 @@ export default async function DashboardPage({
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <Card className="border-amber-500/10 bg-card/60">
-        <CardHeader>
-          <CardTitle className="text-base">Recent Uploads</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {recentUploads && recentUploads.length > 0 ? (
-            <ul className="space-y-2">
-              {recentUploads.map((upload, i) => (
-                <li
-                  key={i}
-                  className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-sm"
-                >
-                  <span>{upload.file_name}</span>
-                  <span className="text-muted-foreground">
-                    {upload.file_type}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={Target}
-              title="No uploads yet"
-              description="Head to Upload Center to import your first Excel report."
-              className="py-8"
-            />
-          )}
-        </CardContent>
-      </Card>
+        <Card className="border-amber-500/10 bg-card/60">
+          <CardHeader>
+            <CardTitle className="text-base">Recent Uploads</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {recentUploads && recentUploads.length > 0 ? (
+              <ul className="space-y-2">
+                {recentUploads.map((upload, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-sm"
+                  >
+                    <span>{upload.file_name}</span>
+                    <span className="text-muted-foreground">
+                      {upload.file_type}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Target}
+                title="No uploads yet"
+                description="Head to Upload Center to import your first Excel report."
+                className="py-8"
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

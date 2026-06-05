@@ -185,6 +185,7 @@ export function MembersTable({ members, userRole }: MembersTableProps) {
                 </button>
               </TableHead>
               <TableHead>Status</TableHead>
+              <TableHead className="text-center">Warnings</TableHead>
               {canManage && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
@@ -192,7 +193,7 @@ export function MembersTable({ members, userRole }: MembersTableProps) {
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={canManage ? 6 : 5}
+                  colSpan={canManage ? 7 : 6}
                   className="py-12 text-center text-muted-foreground"
                 >
                   {members.length === 0
@@ -202,9 +203,21 @@ export function MembersTable({ members, userRole }: MembersTableProps) {
               </TableRow>
             ) : (
               filtered.map((member) => (
-                <TableRow key={member.id}>
+                <TableRow
+                  key={member.id}
+                  className={
+                    member.at_warning_limit
+                      ? "bg-destructive/5 hover:bg-destructive/10"
+                      : undefined
+                  }
+                >
                   <TableCell className="font-medium">
-                    {member.player_name}
+                    <div className="flex items-center gap-2">
+                      {member.at_warning_limit && (
+                        <AlertTriangle className="size-4 shrink-0 text-destructive" />
+                      )}
+                      {member.player_name}
+                    </div>
                   </TableCell>
                   <TableCell>{member.rank ?? "—"}</TableCell>
                   <TableCell className="text-right">
@@ -217,6 +230,19 @@ export function MembersTable({ members, userRole }: MembersTableProps) {
                     <Badge variant={member.active ? "default" : "secondary"}>
                       {member.active ? "Active" : "Inactive"}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {member.warning_count > 0 ? (
+                      <Badge
+                        variant={
+                          member.at_warning_limit ? "destructive" : "secondary"
+                        }
+                      >
+                        {member.warning_count}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">
